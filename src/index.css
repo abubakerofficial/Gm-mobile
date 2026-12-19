@@ -1,0 +1,321 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Newsreader", "Noto Sans Arabic", Georgia, serif;
+  --font-mono: "DM Mono", "Noto Sans Arabic", ui-monospace, monospace;
+  --font-condensed: "Oswald", "Noto Sans Arabic", "Arial Narrow", sans-serif;
+  --font-urdu: "Noto Sans Arabic", "Newsreader", system-ui, sans-serif;
+  --font-sans: "Newsreader", "Noto Sans Arabic", Georgia, serif;
+}
+
+:root {
+  --wall: #1B2A4A;
+  --scene: #17233F;
+  --ink: #F6EEDC;
+  --ink-60: rgba(246, 238, 220, 0.65);
+  --ink-35: rgba(246, 238, 220, 0.35);
+  --ink-15: rgba(246, 238, 220, 0.15);
+  --chip-on: #D9A441;
+  --chip-ink: #14213D;
+  --drawer: #1E2D4F;
+  --page: #15203A;
+  --band: #1A2846;
+  --mat: #C9A24A;
+  --pill: #F6EEDC;
+  --pill-ink: #14213D;
+  --accent: #F6EEDC;
+  --accent-ink: #14213D;
+  --accent-hover: #E9DCC0;
+  --toggle: #F6EEDC;
+  --toggle-ink: #14213D;
+  --u: min(calc(100vw / 1440), calc(100vh / 900));
+  --w: calc(100vw / 1440);
+}
+
+@media (max-width: 819px),
+  (orientation: portrait) and (max-width: 1100px),
+  (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --u: 1px;
+    --w: 1px;
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--wall);
+    color: var(--ink);
+    font-family: var(--font-serif);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow: hidden;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    &:focus-visible {
+      outline: 2px solid var(--chip-on);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-condensed {
+  font-family: var(--font-condensed);
+}
+
+.font-mono-gallery {
+  font-family: var(--font-mono);
+}
+
+.font-serif-gallery {
+  font-family: var(--font-serif);
+}
+
+.urdu-text {
+  font-family: var(--font-urdu);
+}
+
+/* Gallery masked reveal animation */
+.mask-line {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.mask-inner {
+  display: inline-block;
+  transform: translateY(105%);
+}
+
+.gallery-entered .mask-inner {
+  animation: gmRise 1000ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 250ms) backwards;
+  transform: translateY(0);
+}
+
+@keyframes gmRise {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.nav-fade {
+  opacity: 0;
+}
+
+.gallery-entered .nav-fade {
+  animation: gmFadeIn 1000ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 250ms) backwards;
+  opacity: 1;
+}
+
+@keyframes gmFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Bag drawer slide matching Wyrmhall timing */
+.drawer-panel {
+  transform: translateX(101%);
+  transition: transform 0.45s cubic-bezier(0.1, 0.85, 0.2, 1);
+}
+
+.drawer-panel[data-open='true'] {
+  transform: translateX(0);
+}
+
+.drawer-panel-rtl {
+  transform: translateX(-101%);
+  transition: transform 0.45s cubic-bezier(0.1, 0.85, 0.2, 1);
+}
+
+.drawer-panel-rtl[data-open='true'] {
+  transform: translateX(0);
+}
+
+.drawer-item-enter {
+  animation: gmItemRise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) var(--item-delay, 0.3s) backwards;
+}
+
+@keyframes gmItemRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Accordion smooth height */
+.accordion-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s ease;
+}
+
+.accordion-body[data-open='true'] {
+  grid-template-rows: 1fr;
+}
+
+.accordion-inner {
+  overflow: hidden;
+}
+
+/* Gallery scrollbar styling for list / product / admin scroll containers */
+.gallery-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(201, 162, 74, 0.45) rgba(21, 32, 58, 0.6);
+}
+
+.gallery-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.gallery-scroll::-webkit-scrollbar-track {
+  background: rgba(21, 32, 58, 0.6);
+}
+
+.gallery-scroll::-webkit-scrollbar-thumb {
+  background: rgba(201, 162, 74, 0.45);
+  border-radius: 99px;
+}
+
+/* Smooth hairline scrollbars for horizontal filter ribbons */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Animated liquid-gold metallic title for GM MOBILE */
+.gold-shimmer-wrap {
+  filter: drop-shadow(0 6px 26px rgba(201, 162, 74, 0.32));
+  animation: gmGoldAura 5.5s ease-in-out infinite;
+}
+
+.gold-shimmer-title {
+  background-image: linear-gradient(
+    110deg,
+    #e8d5a8 0%,
+    #c9a24a 18%,
+    #fff4d6 36%,
+    #f0c75e 52%,
+    #b98e33 70%,
+    #fff2cc 86%,
+    #e8d5a8 100%
+  );
+  background-size: 260% 100%;
+  background-position: 0% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  padding: 0.04em 0.02em;
+  animation: gmGoldShimmer 6s ease-in-out infinite;
+}
+
+@keyframes gmGoldShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes gmGoldAura {
+  0%,
+  100% {
+    filter: drop-shadow(0 6px 22px rgba(201, 162, 74, 0.28));
+  }
+  50% {
+    filter: drop-shadow(0 8px 34px rgba(232, 195, 106, 0.5));
+  }
+}
+
+@media (forced-colors: active) {
+  .gold-shimmer-title {
+    background-image: none;
+    color: #f6eedc;
+    -webkit-text-fill-color: #f6eedc;
+  }
+}
+
+/* Smooth always-visible product image & details entrance */
+.product-frame-enter {
+  animation: gmProductFrameIn 0.36s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes gmProductFrameIn {
+  from {
+    opacity: 0.85;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.product-details-enter {
+  animation: gmProductDetailsIn 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes gmProductDetailsIn {
+  from {
+    opacity: 0.35;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  .gold-shimmer-title {
+    animation: none !important;
+    background-position: 35% 50%;
+  }
+  .gold-shimmer-wrap {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,276 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Trusted administrator account marker stored by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified administrator email.",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Public storefront settings controlled by GM Mobile admins.",
+      "type": "object",
+      "properties": {
+        "shopName": {
+          "type": "string",
+          "maxLength": 80,
+          "minLength": 2,
+          "description": "Store display name in English."
+        },
+        "shopNameUrdu": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Store display name in Urdu."
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]{7,18}$",
+          "description": "Digits-only WhatsApp number with country code."
+        },
+        "phoneDisplay": {
+          "type": "string",
+          "maxLength": 28,
+          "description": "Human-readable phone number for display."
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Shop city."
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 220,
+          "description": "Shop address."
+        },
+        "announcement": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional slim storefront notice bar message."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["PKR", "USD", "AED", "SAR"],
+          "description": "Active display currency."
+        },
+        "deliveryFee": {
+          "type": "number",
+          "description": "Flat delivery charge for orders below threshold."
+        },
+        "freeDeliveryThreshold": {
+          "type": "number",
+          "description": "Order subtotal qualifying for free delivery."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": ["shopName", "whatsappNumber", "currency", "deliveryFee", "freeDeliveryThreshold", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Custom accessory, cover, spare part, or price/stock override for a bundled LCD/OLED panel model.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Product or panel model display title."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["panels", "accessories", "covers", "speakers-mics", "chargers", "parts"],
+          "description": "Primary storefront category."
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Device or accessory brand."
+        },
+        "panelType": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Panel grade or quality (OLED, INCELL, LCD, GX, ZY, DD, ZOXO, Original, Copy)."
+        },
+        "supplierList": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Source supplier sheet label."
+        },
+        "price": {
+          "type": "number",
+          "description": "Retail selling price (0 means Ask on WhatsApp)."
+        },
+        "wholesalePrice": {
+          "type": "number",
+          "description": "Optional wholesale/shopkeeper price."
+        },
+        "inStock": {
+          "type": "boolean",
+          "description": "Whether the item is currently available."
+        },
+        "hidden": {
+          "type": "boolean",
+          "description": "If true, hidden from the public catalog."
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Image path or HTTPS URL."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Short product note or compatibility details."
+        },
+        "sku": {
+          "type": "string",
+          "maxLength": 48,
+          "description": "Optional internal SKU or model code."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": ["title", "category", "brand", "price", "inStock", "hidden", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order submitted through the GM Mobile checkout before redirecting to WhatsApp.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^GM-[0-9A-Z\\-]+$",
+          "description": "Readable order identifier."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Customer full name."
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 24,
+          "description": "Customer phone/WhatsApp number."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Delivery city."
+        },
+        "address": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240,
+          "description": "Delivery street or shop address."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional customer order note."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cod", "advance"],
+          "description": "Preferred payment method."
+        },
+        "itemsText": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 2400,
+          "description": "Formatted multi-line summary of ordered items and quantities."
+        },
+        "itemCount": {
+          "type": "number",
+          "description": "Total quantity of ordered items."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Subtotal for priced items."
+        },
+        "deliveryFee": {
+          "type": "number",
+          "description": "Calculated delivery fee."
+        },
+        "total": {
+          "type": "number",
+          "description": "Grand total for priced items plus delivery."
+        },
+        "hasQuoteItems": {
+          "type": "boolean",
+          "description": "True if any item requires price confirmation on WhatsApp."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "confirmed", "shipped", "delivered", "cancelled"],
+          "description": "Fulfillment workflow state."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["orderNumber", "customerName", "customerPhone", "city", "address", "paymentMethod", "itemsText", "itemCount", "subtotal", "deliveryFee", "total", "hasQuoteItems", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Administrator role markers keyed by Firebase Auth UID."
+    },
+    "/settings/{docId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Public storefront configuration (active document: store)."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Custom storefront items and panel price/stock overrides."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders containing PII; create allowed for checkout, read/update/delete restricted strictly to admins."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "GM Mobile",
+  "description": "GM Mobile storefront and admin panel for smartphone LCD, OLED, and INCELL panels, mobile covers, speakers, mics, chargers, and accessories with instant WhatsApp ordering.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
