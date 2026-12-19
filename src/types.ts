@@ -85,6 +85,12 @@ export interface OrderRecord {
   createdAtMs: number;
 }
 
+export interface AdminEmailRecord {
+  email: string;
+  label: string;
+  createdAtIso?: string;
+}
+
 export interface CartTotals {
   itemCount: number;
   pricedSubtotal: number;

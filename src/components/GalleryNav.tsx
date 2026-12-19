@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { MessageCircle, Search, ShoppingBag, User } from 'lucide-react';
+import { Download, MessageCircle, Search, ShoppingBag } from 'lucide-react';
 import { LanguageCode, ProductCategory, StoreSettings } from '../types';
 import { buildWhatsappUrl } from '../utils/storeLogic';
+import { isPreviewEnvironment } from '../utils/routing';
 
 interface GalleryNavProps {
   settings: StoreSettings;
@@ -11,9 +12,7 @@ interface GalleryNavProps {
   entered: boolean;
   onGoGallery: () => void;
   onOpenList: (cat?: ProductCategory | 'all', focusSearch?: boolean) => void;
-  onOpenAdmin: () => void;
   onOpenCart: () => void;
-  onToggleLang: () => void;
 }
 
 export function GalleryNav({
@@ -24,12 +23,13 @@ export function GalleryNav({
   entered,
   onGoGallery,
   onOpenList,
-  onOpenAdmin,
   onOpenCart,
-  onToggleLang,
 }: GalleryNavProps) {
   const isUr = lang === 'ur';
   const isSolid = mode !== 'gallery';
+  const showZipButton =
+    typeof window !== 'undefined' &&
+    isPreviewEnvironment(window.location.hostname);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -105,11 +105,6 @@ export function GalleryNav({
             onClick: () => onOpenList('accessories', false),
             active: false,
           },
-          {
-            label: isUr ? 'ایڈمن' : 'Admin',
-            onClick: onOpenAdmin,
-            active: mode === 'admin',
-          },
         ].map((link, idx) => (
           <button
             key={link.label}
@@ -159,21 +154,26 @@ export function GalleryNav({
           </kbd>
         </button>
 
-        {/* Language Toggle Pill */}
-        <button
-          type="button"
-          onClick={onToggleLang}
-          aria-label={isUr ? 'Switch to English' : 'اردو میں دیکھیں'}
-          className="nav-fade font-mono-gallery uppercase border border-[rgba(246,238,220,0.35)] hover:border-[#F6EEDC] text-[#F6EEDC] rounded-full px-2.5 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-          style={{
-            ['--d' as string]: '740ms',
-            height: 'max(26px, calc(27 * var(--u)))',
-            fontSize: 'max(11px, calc(10.5 * var(--u)))',
-            letterSpacing: '0.08em',
-          }}
-        >
-          {isUr ? 'EN' : 'اردو'}
-        </button>
+        {/* Preview-only InfinityFree ZIP Download Button */}
+        {showZipButton && (
+          <a
+            href="/gm-mobile-infinityfree.zip"
+            download="gm-mobile-infinityfree.zip"
+            aria-label="Download InfinityFree ZIP"
+            title="Download gm-mobile-infinityfree.zip for InfinityFree htdocs/"
+            className="nav-fade flex items-center gap-1.5 rounded-full bg-[#D9A441] hover:bg-[#F6EEDC] text-[#14213D] font-mono-gallery font-medium px-3 transition-colors shrink-0 whitespace-nowrap"
+            style={{
+              ['--d' as string]: '720ms',
+              height: 'max(26px, calc(27 * var(--u)))',
+              fontSize: 'max(11px, calc(10.5 * var(--u)))',
+              letterSpacing: '0.05em',
+            }}
+          >
+            <Download className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+            <span className="hidden sm:inline">InfinityFree ZIP</span>
+            <span className="sm:hidden">ZIP</span>
+          </a>
+        )}
 
         {/* WhatsApp direct icon */}
         <a
@@ -190,21 +190,6 @@ export function GalleryNav({
         >
           <MessageCircle className="w-[18px] h-[18px]" strokeWidth={1.6} />
         </a>
-
-        {/* Admin Account Icon */}
-        <button
-          type="button"
-          onClick={onOpenAdmin}
-          aria-label={isUr ? 'ایڈمن پینل' : 'Admin Panel'}
-          className="nav-fade flex items-center justify-center text-[#F6EEDC] hover:text-[#D9A441] transition-colors cursor-pointer shrink-0"
-          style={{
-            ['--d' as string]: '800ms',
-            width: 'max(28px, calc(26 * var(--u)))',
-            height: 'max(28px, calc(26 * var(--u)))',
-          }}
-        >
-          <User className="w-[18px] h-[18px]" strokeWidth={1.6} />
-        </button>
 
         {/* Bag Icon with Cream Badge */}
         <button

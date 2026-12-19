@@ -25,6 +25,31 @@
       },
       "required": ["uid", "createdAt"]
     },
+    "AdminEmail": {
+      "title": "AdminEmail",
+      "description": "Additional administrator Google email authorized by the store owner.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Lowercase verified Gmail address of the authorized admin or buyer.",
+          "maxLength": 128,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$"
+        },
+        "label": {
+          "type": "string",
+          "description": "Optional note such as buyer name or shop name.",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when access was granted."
+        }
+      },
+      "required": ["email", "createdAt"]
+    },
     "StoreSettings": {
       "title": "StoreSettings",
       "description": "Public storefront settings controlled by GM Mobile admins.",
@@ -259,6 +284,10 @@
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/Admin" },
       "description": "Administrator role markers keyed by Firebase Auth UID."
+    },
+    "/adminEmails/{email}": {
+      "schema": { "$ref": "#/entities/AdminEmail" },
+      "description": "Authorized buyer/staff administrator Gmail addresses managed by the store owner."
     },
     "/settings/{docId}": {
       "schema": { "$ref": "#/entities/StoreSettings" },

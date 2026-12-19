@@ -1,30 +1,22 @@
 # GM Mobile (جی ایم موبائل) — GitHub & Vercel Deployment Guide
 
 ## 1. GitHub پر کوڈ اپلوڈ کریں
-1. AI Studio میں اوپر **GitHub** بٹن دبائیں اور اپنا GitHub اکاؤنٹ کنیکٹ کریں۔
-2. نئی Repository بنائیں (مثال: `gm-mobile-store`) اور پراجیکٹ کی تمام فائلیں Push کر دیں۔
-   - یقین کر لیں کہ `firebase-applet-config.json`، `vercel.json` اور `src/assets/images/` کی فائلیں repository میں موجود ہیں۔
+1. AI Studio میں **GitHub** بٹن دبائیں اور پراجیکٹ کی تمام فائلیں اپنی Repository میں Push کر دیں (`firebase-applet-config.json`، `vercel.json` اور `src/assets/images/` لازمی شامل ہوں)۔
 
 ## 2. Vercel پر Live کریں
-1. [vercel.com](https://vercel.com) پر جائیں اور GitHub سے لاگ ان کریں۔
-2. **Add New → Project** پر کلک کریں اور اپنی `gm-mobile-store` repository منتخب کریں۔
-3. Vercel خود ہی Vite سیٹ اپ پہچان لے گا:
-   - **Framework Preset:** `Vite`
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
-4. **Deploy** پر کلک کریں۔ کچھ سیکنڈ میں آپ کی ویب سائٹ لائیو ہو جائے گی۔
+1. [vercel.com](https://vercel.com) کھولیں → **Add New → Project** → اپنی Repository منتخب کریں۔
+2. Vercel خود ہی سیٹنگز پہچان لے گا (**Framework:** `Vite`، **Build:** `npm run build`، **Output:** `dist`) → **Deploy** دبائیں۔
 
-## 3. Admin Panel (Google Sign-In) کے لیے ضروری سیٹ اپ
-ویب سائٹ لائیو ہونے کے بعد آپ کو ایک Vercel لنک ملے گا (مثال: `gm-mobile-store.vercel.app`)۔ ایڈمن پینل میں Google لاگ ان چلانے کے لیے:
-1. [Firebase Console](https://console.firebase.google.com) کھولیں → اپنا پروجیکٹ **`gen-lang-client-0635283081`** منتخب کریں۔
-2. **Authentication → Settings → Authorized domains** میں جائیں۔
-3. **Add domain** پر کلک کریں اور اپنا Vercel domain (بغیر `https://` کے) شامل کریں، جیسے: `gm-mobile-store.vercel.app`۔
+## 3. الگ Admin Panel لنک
+پبلک ویب سائٹ میں کوئی Admin بٹن نظر نہیں آتا۔ ایڈمن پینل الگ لنک پر کھلتا ہے:
+- `https://your-app.vercel.app/admin` *(بیک اپ: `https://your-app.vercel.app/#/admin`)*
 
-## 4. واٹس ایپ نمبر اور ریٹ تبدیل کرنا
-- ڈیفالٹ واٹس ایپ نمبر **`03090798027`** (`+92 309 0798027`) سیٹ کر دیا گیا ہے۔
-- ایڈمن پینل (`udmahii6@gmail.com`) سے لاگ ان کر کے آپ کسی بھی وقت قیمتیں، تصاویر، اسٹاک، اور واٹس ایپ نمبر تبدیل کر سکتے ہیں۔
+## 4. اپنا Gmail دیے بغیر کلائنٹ کو Email + Password یا Google ایڈمن بنائیں
+1. [Firebase Console](https://console.firebase.google.com) → **`gen-lang-client-0635283081`** → **Authentication → Sign-in method → Email/Password** آن کر کے **Save** کریں۔
+2. **Authentication → Users → Add user** میں خریدار کا Gmail اور پاسورڈ شامل کریں۔
+3. اپنے `/admin` لنک سے لاگ ان کریں → **Settings** میں جا کر **"Authorize Buyer / Staff Gmail"** میں خریدار کا وہی Gmail ڈال کر **Add Admin** دبائیں۔
+4. خریدار `/admin` پر اپنے Email + Password سے لاگ ان کر کے پہلی بار **Send Verification Email** سے تصدیق کرے اور ایڈمن پینل استعمال کرے۔
 
-## English Quick Summary
-1. Click the **GitHub** button in AI Studio and push the repository.
-2. Import that repository in **Vercel** (`Vite`, Build: `npm run build`, Output: `dist`) and deploy.
-3. In **Firebase Console → Authentication → Settings → Authorized domains**, add your `*.vercel.app` domain so Admin Panel Google Sign-In works.
+## 5. Firebase Authorized Domains
+1. [Firebase Console](https://console.firebase.google.com) → **`gen-lang-client-0635283081`** → **Authentication → Settings → Authorized domains**۔
+2. اپنی InfinityFree ڈومین (`gmmobile.free.je`) اور Vercel ڈومین (بغیر `http://` یا `https://` کے) **Add domain** سے شامل کریں۔

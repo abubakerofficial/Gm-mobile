@@ -23,11 +23,29 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidEmailDocId(id) {
+      return id is string && id.size() >= 5 && id.size() <= 128 && id.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function isSuperOwner() {
+      return isSignedIn() && request.auth.token.email == 'udmahii6@gmail.com' && request.auth.token.email_verified == true;
+    }
+
     function isAdmin() {
       return isSignedIn() && (
-        (request.auth.token.email == 'udmahii6@gmail.com' && request.auth.token.email_verified == true) ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        isSuperOwner() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email_verified == true && exists(/databases/$(database)/documents/adminEmails/$(request.auth.token.email)))
       );
+    }
+
+    function isValidAdminEmailRecord(data, emailId) {
+      return data.keys().hasAll(['email', 'createdAt'])
+        && data.keys().hasOnly(['email', 'label', 'createdAt'])
+        && data.email == emailId
+        && isValidEmailDocId(data.email)
+        && isOptionalString(data, 'label', 60)
+        && data.createdAt is timestamp;
     }
 
     function isOptionalString(data, field, maxLen) {
@@ -120,6 +138,21 @@ service cloud.firestore {
       allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
       allow list: if isAdmin();
       allow create, update, delete: if false;
+    }
+
+    // Authorized buyer/staff admin Gmail addresses (managed by store owner only)
+    match /adminEmails/{email} {
+      allow get: if isValidEmailDocId(email) && isSignedIn() && (
+        isSuperOwner() ||
+        (request.auth.token.email_verified == true && request.auth.token.email == email)
+      );
+      allow list: if isSuperOwner();
+      allow create: if isValidEmailDocId(email)
+        && isSuperOwner()
+        && isValidAdminEmailRecord(incoming(), email)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidEmailDocId(email) && isSuperOwner();
     }
 
     // Public storefront settings

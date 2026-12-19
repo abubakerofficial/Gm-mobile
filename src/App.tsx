@@ -16,6 +16,7 @@ import {
   loadStoreSettings,
 } from './services/storeService';
 import { mergeCatalogWithOverrides } from './utils/storeLogic';
+import { isAdminRoute, pushRoute } from './utils/routing';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import {
   Gallery3D,
@@ -56,8 +57,12 @@ type AppMode = 'gallery' | 'list' | 'product' | 'admin';
 export default function App() {
   const galleryRef = useRef<Gallery3DHandle>(null);
 
-  const [lang, setLang] = useState<LanguageCode>('ur');
-  const [mode, setMode] = useState<AppMode>('gallery');
+  const lang: LanguageCode = 'en';
+  const [mode, setMode] = useState<AppMode>(() =>
+    typeof window !== 'undefined' && isAdminRoute(window.location)
+      ? 'admin'
+      : 'gallery'
+  );
   const [activeCategory, setActiveCategory] = useState<ProductCategory | 'all'>('all');
   const [autoFocusSearch, setAutoFocusSearch] = useState(false);
 
@@ -95,6 +100,21 @@ export default function App() {
     return unsubscribe;
   }, []);
 
+  const handleRefreshAdmin = useCallback(async (): Promise<boolean> => {
+    const current = auth.currentUser;
+    if (!current) {
+      setUser(null);
+      setIsAdmin(false);
+      return false;
+    }
+    await current.reload();
+    await current.getIdToken(true);
+    setUser(current);
+    const adminOk = await checkUserIsAdmin(current);
+    setIsAdmin(adminOk);
+    return adminOk;
+  }, []);
+
   useEffect(() => {
     void Promise.all([loadStoreSettings(), loadPublicProductOverrides()]).then(
       ([loadedSettings, loadedOverrides]) => {
@@ -102,6 +122,23 @@ export default function App() {
         setRemoteOverrides(loadedOverrides);
       }
     );
+  }, []);
+
+  useEffect(() => {
+    const syncRoute = () => {
+      if (isAdminRoute(window.location)) {
+        setSelectedProduct(null);
+        setMode('admin');
+      } else {
+        setMode((prev) => (prev === 'admin' ? 'gallery' : prev));
+      }
+    };
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
   }, []);
 
   useEffect(() => {
@@ -174,11 +211,7 @@ export default function App() {
         setToast(null);
         setCartOpen(true);
       } else {
-        showToast(
-          lang === 'ur'
-            ? `${product.title} بیگ میں شامل ہو گیا`
-            : `Added ${product.title} to bag`
-        );
+        showToast(`Added ${product.title} to bag`);
       }
     },
     [lang, showToast]
@@ -224,18 +257,15 @@ export default function App() {
   const handleGoGallery = useCallback(() => {
     setSelectedProduct(null);
     setMode('gallery');
+    if (typeof window !== 'undefined' && isAdminRoute(window.location)) {
+      pushRoute('/');
+    }
     if (lastOpenedProductId) {
       window.setTimeout(() => {
         galleryRef.current?.focusProduct(lastOpenedProductId);
       }, 40);
     }
   }, [lastOpenedProductId]);
-
-  const handleOpenAdmin = useCallback(() => {
-    setHoverPill({ visible: false, x: 0, y: 0, productId: null });
-    setSelectedProduct(null);
-    setMode('admin');
-  }, []);
 
   return (
     <ErrorBoundary>
@@ -272,12 +302,10 @@ export default function App() {
           entered={galleryReady}
           onGoGallery={handleGoGallery}
           onOpenList={handleOpenList}
-          onOpenAdmin={handleOpenAdmin}
           onOpenCart={() => {
             setToast(null);
             setCartOpen(true);
           }}
-          onToggleLang={() => setLang((prev) => (prev === 'ur' ? 'en' : 'ur'))}
         />
 
         {/* Gallery HUD Overlay (arrows, hint, toggle, oversized GM MOBILE caption) */}
@@ -342,6 +370,7 @@ export default function App() {
               onBackToStore={handleGoGallery}
               onSettingsUpdated={setSettings}
               onCatalogUpdated={setRemoteOverrides}
+              onRefreshAdmin={handleRefreshAdmin}
             />
           </div>
         )}
@@ -374,7 +403,7 @@ export default function App() {
               }}
               className="text-[#D9A441] hover:text-[#F6EEDC] font-mono-gallery text-xs uppercase shrink-0 cursor-pointer"
             >
-              {lang === 'ur' ? 'بیگ دیکھیں' : 'View'}
+              View
             </button>
           </div>
         )}

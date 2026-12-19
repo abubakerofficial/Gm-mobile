@@ -1,33 +1,34 @@
-# GM Mobile (جی ایم موبائل) — InfinityFree & Vercel Setup Guide
+# GM Mobile (جی ایم موبائل) — InfinityFree & Dedicated `/admin` Setup Guide
 
-## 1. InfinityFree پر اپلوڈ کریں (`dist/` اور `gm-mobile-infinityfree.zip`)
-پروجیکٹ کا مکمل تیز رفتار static بلڈ **`dist/`** فولڈر اور **`gm-mobile-infinityfree.zip`** فائل میں تیار ہے۔
+## 1. InfinityFree پر اپلوڈ کریں (`gm-mobile-infinityfree.zip`)
+پروجیکٹ کا تازہ ترین بلڈ **`gm-mobile-infinityfree.zip`** (تقریباً **1.1 MB**، تمام تصاویر compressed ہیں) اور **`dist/`** فولڈر میں تیار ہے۔
 
-1. InfinityFree کا **Control Panel → File Manager** کھولیں (یا **FileZilla FTP** کنیکٹ کریں)۔
-2. **`htdocs/`** فولڈر کھولیں (پہلے سے موجود خالی `index2.html` ہو تو ہٹا دیں)۔
-3. **`gm-mobile-infinityfree.zip`** کی تمام فائلیں (یا `dist/` فولڈر کے اندر والی تمام فائلیں) سیدھا **`htdocs/`** میں اپلوڈ / extract کریں:
+1. InfinityFree کا **Control Panel → File Manager** (یا **FileZilla FTP**) کھولیں۔
+2. **`htdocs/`** فولڈر کھولیں۔
+3. **`gm-mobile-infinityfree.zip`** کے اندر والی تمام فائلیں (یا `dist/` کی تمام فائلیں) سیدھا **`htdocs/`** میں اپلوڈ / extract کریں:
    - `index.html`
-   - `.htaccess` (تیز کیشنگ اور SPA لنکس کے لیے بہت ضروری ہے)
+   - `.htaccess` (یہ فائل `/admin` لنک اور تیز کیشنگ کے لیے بہت ضروری ہے)
    - `assets/`
    - `src/assets/images/`
-4. اپنی InfinityFree ڈومین کھولیں — ویب سائٹ فوراً موبائل اور پی سی پر تیز لوڈ ہوگی!
 
-> خود دوبارہ بلڈ بنانے کے لیے کمپیوٹر پر `npm install` اور پھر `npm run build` چلائیں — نئی فائلیں `dist/` میں بن جائیں گی۔
+## 2. الگ Admin Panel لنک (پبلک اسٹور سے چھپا ہوا)
+اب پبلک ویب سائٹ کے اوپر کوئی **Admin** بٹن نظر نہیں آتا۔ صرف آپ (یا جسے آپ لنک دیں) الگ لنک سے ایڈمن پینل کھول سکتے ہیں:
+- **InfinityFree پر:** `https://your-domain.rf.gd/admin` *(بیک اپ لنک: `https://your-domain.rf.gd/#/admin`)*
+- **Vercel پر:** `https://your-app.vercel.app/admin` *(بیک اپ لنک: `https://your-app.vercel.app/#/admin`)*
 
-## 2. Admin Panel لاگ ان (InfinityFree اور Vercel دونوں کے لیے)
-ایڈمن پینل صرف آپ کے Google اکاؤنٹ **`udmahii6@gmail.com`** سے کھلتا ہے۔
-
-### سائن ان کرنے کا طریقہ:
-1. ویب سائٹ کے اوپر دائیں کونے میں **ایڈمن / Admin (👤)** بٹن پر کلک کریں۔
-2. **Google سے سائن ان کریں** بٹن دبائیں اور **`udmahii6@gmail.com`** منتخب کریں۔
-3. لاگ ان ہوتے ہی آپ قیمتیں، تصاویر، اسٹاک، آرڈرز، اور واٹس ایپ نمبر (**`03090798027`**) تبدیل کر سکتے ہیں۔
-
-### ضروری قدم (InfinityFree اور Vercel ڈومینز پر لاگ ان چلانے کے لیے):
+## 3. اپنا Gmail دیے بغیر خریدار / کلائنٹ کو Email + Password یا Google رسائی دیں
+اگر آپ یہ ویب سائٹ کسی خریدار یا دکاندار کو سیل کرتے ہیں تو آپ کو اپنا ذاتی Gmail دینے کی بالکل ضرورت نہیں:
 1. [Firebase Console](https://console.firebase.google.com) کھولیں → پروجیکٹ **`gen-lang-client-0635283081`** منتخب کریں۔
-2. بائیں مینو سے **Authentication → Settings → Authorized domains** کھولیں۔
-3. **Add domain** پر کلک کر کے اپنی دونوں ڈومینز (بغیر `https://` اور بغیر `/` کے) شامل کریں:
-   - آپ کی InfinityFree ڈومین، مثلاً: `gmmobile.rf.gd` یا `gmmobile.infinityfreeapp.com`
-   - آپ کی Vercel ڈومین، مثلاً: `gm-mobile-store.vercel.app`
-4. شامل کرنے کے فوراً بعد دونوں ویب سائٹس پر ایڈمن پینل Google سے لاگ ان ہو جائے گا!
-   - *(نوٹ: اگر آپ کی ڈومین شامل نہ ہو تو لاگ ان اسکرین خود آپ کو صحیح ڈومین کا نام دکھا دے گی۔)*
-   - *(اہم: اگر InfinityFree پر HTTP کی بجائے **HTTPS** / Free SSL آن ہو تو Google لاگ ان اور 3D گیلری دونوں بہترین کام کرتے ہیں۔)*
+2. **Authentication → Sign-in method → Email/Password** کو **Enable** کر کے **Save** کریں۔
+3. **Authentication → Users → Add user** میں جا کر خریدار کا اپنا Gmail اور جو پاسورڈ آپ رکھنا چاہیں وہ لگا کر **Add user** دبائیں۔
+4. خود **`/admin`** کھول کر اپنے مالک اکاؤنٹ سے لاگ ان کریں → **اسٹور سیٹنگز (Settings)** میں نیچے **"Authorize Buyer / Staff Gmail"** میں خریدار کا وہی Gmail لکھ کر **Add Admin** دبائیں۔
+5. اب خریدار **`/admin`** کھول کر اپنے **Email اور Password** (یا Google) سے لاگ ان کرے، پہلی دفعہ **Send Verification Email** دبا کر اپنے inbox والے لنک سے verify کرے، اور پھر **"I've Verified — Check Again"** دبا دے — پورا ایڈمن پینل کھل جائے گا!
+6. ضرورت ختم ہونے پر آپ ایک کلک سے **Remove** بھی کر سکتے ہیں۔
+
+## 4. ضروری قدم — Firebase Authorized Domains
+**InfinityFree** (`gmmobile.free.je`) اور **Vercel** دونوں پر Google لاگ ان اور ایرر فری سیٹ اپ کے لیے:
+1. [Firebase Console](https://console.firebase.google.com) کھولیں → پروجیکٹ **`gen-lang-client-0635283081`** منتخب کریں۔
+2. **Authentication → Settings → Authorized domains** میں جائیں۔
+3. **Add domain** دبا کر دونوں ڈومینز (بغیر `http://` یا `https://` کے) شامل کریں:
+   - `gmmobile.free.je` (آپ کی InfinityFree ڈومین)
+   - آپ کی Vercel ڈومین (مثلاً `gm-mobile-store.vercel.app`)

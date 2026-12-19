@@ -19,6 +19,7 @@ import {
   OperationType,
 } from '../firebase';
 import {
+  AdminEmailRecord,
   CheckoutFormInput,
   CartLine,
   CartTotals,
@@ -34,6 +35,10 @@ import {
   sanitizeWhatsappNumber,
 } from '../utils/storeLogic';
 import {
+  isValidAdminEmail,
+  normalizeAdminEmail,
+} from '../utils/routing';
+import {
   restBatchGetDoc,
   restQueryVisibleProducts,
 } from './firestoreRest';
@@ -44,12 +49,71 @@ export async function checkUserIsAdmin(user: User | null): Promise<boolean> {
   if (user.email === ADMIN_EMAIL && user.emailVerified) {
     return true;
   }
-  const path = `admins/${user.uid}`;
   try {
-    const snap = await getDoc(doc(db, 'admins', user.uid));
-    return snap.exists();
+    const uidSnap = await getDoc(doc(db, 'admins', user.uid));
+    if (uidSnap.exists()) return true;
   } catch {
-    return false;
+    // Continue checking email authorization
+  }
+  if (user.email && user.emailVerified) {
+    const emailKey = normalizeAdminEmail(user.email);
+    if (isValidAdminEmail(emailKey)) {
+      try {
+        const emailSnap = await getDoc(doc(db, 'adminEmails', emailKey));
+        if (emailSnap.exists()) return true;
+      } catch {
+        return false;
+      }
+    }
+  }
+  return false;
+}
+
+export async function loadAdminEmails(): Promise<AdminEmailRecord[]> {
+  const path = 'adminEmails';
+  try {
+    const q = query(collection(db, path), limit(50));
+    const snap = await getDocs(q);
+    return snap.docs.map((docSnap) => {
+      const d = docSnap.data();
+      return {
+        email: typeof d.email === 'string' ? d.email : docSnap.id,
+        label: typeof d.label === 'string' ? d.label : '',
+        createdAtIso:
+          d.createdAt instanceof Timestamp ? d.createdAt.toDate().toISOString() : undefined,
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function addAdminEmail(emailRaw: string, labelRaw: string): Promise<AdminEmailRecord> {
+  const email = normalizeAdminEmail(emailRaw);
+  if (!isValidAdminEmail(email)) {
+    throw new Error('Please enter a valid Gmail or email address.');
+  }
+  const label = labelRaw.trim().slice(0, 60);
+  const path = `adminEmails/${email}`;
+  try {
+    await setDoc(doc(db, 'adminEmails', email), {
+      email,
+      label,
+      createdAt: serverTimestamp(),
+    });
+    return { email, label, createdAtIso: new Date().toISOString() };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function removeAdminEmail(emailRaw: string): Promise<void> {
+  const email = normalizeAdminEmail(emailRaw);
+  const path = `adminEmails/${email}`;
+  try {
+    await deleteDoc(doc(db, 'adminEmails', email));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 

@@ -2,20 +2,34 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Check,
+  Copy,
   Edit3,
+  Eye,
+  EyeOff,
   LogOut,
+  Mail,
   MessageCircle,
   Package,
   Plus,
+  RefreshCw,
   Search,
   Settings,
+  ShieldCheck,
   ShoppingCart,
   Trash2,
   X,
 } from 'lucide-react';
-import { signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import { ADMIN_EMAIL, auth, googleProvider, isQuotaError } from '../firebase';
 import {
+  AdminEmailRecord,
   CATEGORY_OPTIONS,
   CurrencyCode,
   LanguageCode,
@@ -28,10 +42,13 @@ import {
 } from '../types';
 import { IMAGE_ASSETS } from '../data/panelCatalog';
 import {
+  addAdminEmail,
   deleteOrderAdmin,
   deleteProductOverride,
+  loadAdminEmails,
   loadAdminProductOverrides,
   loadOrdersAdmin,
+  removeAdminEmail,
   saveProductOverride,
   saveStoreSettings,
   updateOrderStatusAdmin,
@@ -43,6 +60,7 @@ import {
   sanitizeDocId,
   sanitizeWhatsappNumber,
 } from '../utils/storeLogic';
+import { isValidAdminEmail, normalizeAdminEmail } from '../utils/routing';
 import { BUNDLED_CATALOG } from '../data/panelCatalog';
 
 interface AdminPanelProps {
@@ -54,6 +72,7 @@ interface AdminPanelProps {
   onBackToStore: () => void;
   onSettingsUpdated: (next: StoreSettings) => void;
   onCatalogUpdated: (overrides: ProductItem[]) => void;
+  onRefreshAdmin: () => Promise<boolean>;
 }
 
 type AdminTab = 'overview' | 'products' | 'orders' | 'settings';
@@ -79,10 +98,20 @@ export function AdminPanel({
   onBackToStore,
   onSettingsUpdated,
   onCatalogUpdated,
+  onRefreshAdmin,
 }: AdminPanelProps) {
   const isUr = lang === 'ur';
   const [tab, setTab] = useState<AdminTab>('overview');
   const [authError, setAuthError] = useState('');
+  const [authNotice, setAuthNotice] = useState('');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [signingInEmail, setSigningInEmail] = useState(false);
+  const [signingInGoogle, setSigningInGoogle] = useState(false);
+  const [sendingReset, setSendingReset] = useState(false);
+  const [sendingVerification, setSendingVerification] = useState(false);
+  const [checkingAdmin, setCheckingAdmin] = useState(false);
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -100,6 +129,18 @@ export function AdminPanel({
   const [savingSettings, setSavingSettings] = useState(false);
   const [savingProduct, setSavingProduct] = useState(false);
 
+  const isSuperOwner = Boolean(
+    user && user.email === ADMIN_EMAIL && user.emailVerified
+  );
+  const [adminEmails, setAdminEmails] = useState<AdminEmailRecord[]>([]);
+  const [newAdminEmail, setNewAdminEmail] = useState('');
+  const [newAdminLabel, setNewAdminLabel] = useState('');
+  const [savingAdminEmail, setSavingAdminEmail] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const adminUrl =
+    typeof window !== 'undefined' ? `${window.location.origin}/admin` : '/admin';
+
   useEffect(() => {
     setSettingsDraft(settings);
   }, [settings]);
@@ -108,12 +149,14 @@ export function AdminPanel({
     if (!isAdmin) return;
     setLoading(true);
     try {
-      const [remoteProducts, remoteOrders] = await Promise.all([
+      const [remoteProducts, remoteOrders, remoteAdmins] = await Promise.all([
         loadAdminProductOverrides(),
         loadOrdersAdmin(),
+        isSuperOwner ? loadAdminEmails().catch(() => []) : Promise.resolve([]),
       ]);
       setOverrides(remoteProducts);
       setOrders(remoteOrders);
+      setAdminEmails(remoteAdmins);
       onCatalogUpdated(remoteProducts);
     } catch (error) {
       setNotice({
@@ -125,13 +168,78 @@ export function AdminPanel({
     } finally {
       setLoading(false);
     }
-  }, [isAdmin, onCatalogUpdated]);
+  }, [isAdmin, isSuperOwner, onCatalogUpdated]);
 
   useEffect(() => {
     if (isAdmin) {
       void loadAdminData();
     }
   }, [isAdmin, loadAdminData]);
+
+  const handleAddAdminEmail = async (e: FormEvent) => {
+    e.preventDefault();
+    const cleaned = normalizeAdminEmail(newAdminEmail);
+    if (!isValidAdminEmail(cleaned)) {
+      setNotice({
+        type: 'err',
+        text: isUr
+          ? 'براہِ کرم درست Gmail / ای میل ایڈریس لکھیں۔'
+          : 'Please enter a valid Gmail or email address.',
+      });
+      return;
+    }
+    setSavingAdminEmail(true);
+    setNotice(null);
+    try {
+      await addAdminEmail(cleaned, newAdminLabel);
+      setNewAdminEmail('');
+      setNewAdminLabel('');
+      const refreshed = await loadAdminEmails();
+      setAdminEmails(refreshed);
+      setNotice({
+        type: 'ok',
+        text: isUr
+          ? `${cleaned} کو ایڈمن رسائی مل گئی۔ اب وہ اپنے Google اکاؤنٹ سے /admin پر لاگ ان کر سکتے ہیں۔`
+          : `Admin access granted to ${cleaned}. They can now sign in at /admin with their own Google account.`,
+      });
+    } catch {
+      setNotice({
+        type: 'err',
+        text: isUr
+          ? 'ایڈمن ای میل محفوظ نہ ہو سکا۔'
+          : 'Could not add admin email.',
+      });
+    } finally {
+      setSavingAdminEmail(false);
+    }
+  };
+
+  const handleRemoveAdminEmail = async (email: string) => {
+    setNotice(null);
+    try {
+      await removeAdminEmail(email);
+      setAdminEmails((prev) => prev.filter((item) => item.email !== email));
+      setNotice({
+        type: 'ok',
+        text: isUr ? `${email} کی ایڈمن رسائی ہٹا دی گئی۔` : `Removed admin access for ${email}.`,
+      });
+    } catch {
+      setNotice({
+        type: 'err',
+        text: isUr ? 'ایڈمن ای میل ہٹایا نہ جا سکا۔' : 'Could not remove admin email.',
+      });
+    }
+  };
+
+  const handleCopyAdminLink = async () => {
+    try {
+      await navigator.clipboard.writeText(adminUrl);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // Clipboard unavailable in restricted contexts
+    }
+  };
 
   const allProducts = useMemo(
     () => mergeCatalogWithOverrides(BUNDLED_CATALOG, overrides),
@@ -159,39 +267,131 @@ export function AdminPanel({
     return orders.filter((o) => o.status === orderStatusFilter);
   }, [orders, orderStatusFilter]);
 
-  const handleSignIn = async () => {
+  const formatAuthError = (error: unknown, fallback: string): string => {
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code || '')
+        : '';
+    const host = typeof window !== 'undefined' ? window.location.hostname : '';
+
+    if (code === 'auth/unauthorized-domain') {
+      return `Domain "${host}" is not authorized in Firebase yet. Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains, then sign in again.`;
+    }
+    if (code === 'auth/operation-not-allowed') {
+      return 'Email/Password sign-in is not enabled yet. Enable it in Firebase Console → Authentication → Sign-in method → Email/Password.';
+    }
+    if (
+      code === 'auth/invalid-credential' ||
+      code === 'auth/wrong-password' ||
+      code === 'auth/user-not-found'
+    ) {
+      return 'Incorrect email or password. Please check your credentials and try again.';
+    }
+    if (code === 'auth/invalid-email') {
+      return 'Please enter a valid email address.';
+    }
+    if (code === 'auth/too-many-requests') {
+      return 'Too many attempts. Please wait a minute and try again.';
+    }
+    if (code === 'auth/network-request-failed') {
+      return 'Network error. Please check your internet connection and try again.';
+    }
+    if (code === 'auth/popup-blocked') {
+      return 'Browser blocked the Google sign-in popup. Please allow popups for this site or use Email & Password above.';
+    }
+    if (code === 'auth/popup-closed-by-user') {
+      return 'Sign-in window was closed. Please try again.';
+    }
+    return error instanceof Error ? error.message : fallback;
+  };
+
+  const handleGoogleSignIn = async () => {
     setAuthError('');
+    setAuthNotice('');
+    setSigningInGoogle(true);
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (error) {
-      const code =
-        typeof error === 'object' && error !== null && 'code' in error
-          ? String((error as { code?: unknown }).code || '')
-          : '';
-      if (code === 'auth/unauthorized-domain') {
-        const host = window.location.hostname;
-        setAuthError(
-          isUr
-            ? `یہ ڈومین (${host}) ابھی Firebase میں اجازت یافتہ نہیں ہے۔ Firebase Console → Authentication → Settings → Authorized domains میں "${host}" شامل کریں، پھر دوبارہ لاگ ان کریں۔`
-            : `Domain "${host}" is not authorized in Firebase yet. Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains, then sign in again.`
-        );
-      } else if (code === 'auth/popup-blocked') {
-        setAuthError(
-          isUr
-            ? 'براؤزر نے Google لاگ ان پاپ اپ روک دیا ہے۔ براہِ کرم پاپ اپ Allow کریں اور دوبارہ کوشش کریں۔'
-            : 'Browser blocked the Google sign-in popup. Please allow popups for this site and try again.'
-        );
-      } else if (code === 'auth/popup-closed-by-user') {
-        setAuthError(
-          isUr
-            ? 'لاگ ان ونڈو بند ہو گئی۔ دوبارہ کوشش کریں۔'
-            : 'Sign-in window was closed. Please try again.'
-        );
-      } else {
-        setAuthError(
-          error instanceof Error ? error.message : 'Google sign-in failed.'
-        );
+      setAuthError(formatAuthError(error, 'Google sign-in failed.'));
+    } finally {
+      setSigningInGoogle(false);
+    }
+  };
+
+  const handleEmailSignIn = async (e: FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthNotice('');
+    const email = loginEmail.trim();
+    if (!email || !loginPassword) {
+      setAuthError('Please enter both your email address and password.');
+      return;
+    }
+    setSigningInEmail(true);
+    try {
+      await signInWithEmailAndPassword(auth, email, loginPassword);
+      setLoginPassword('');
+    } catch (error) {
+      setAuthError(formatAuthError(error, 'Email sign-in failed.'));
+    } finally {
+      setSigningInEmail(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setAuthError('');
+    setAuthNotice('');
+    const email = loginEmail.trim();
+    if (!email) {
+      setAuthError('Enter your email address above first, then click Forgot password.');
+      return;
+    }
+    setSendingReset(true);
+    try {
+      await sendPasswordResetEmail(auth, email);
+      setAuthNotice(`Password reset email sent to ${email}. Check your inbox and spam folder.`);
+    } catch (error) {
+      setAuthError(formatAuthError(error, 'Could not send password reset email.'));
+    } finally {
+      setSendingReset(false);
+    }
+  };
+
+  const handleSendVerification = async () => {
+    if (!user) return;
+    setAuthError('');
+    setAuthNotice('');
+    setSendingVerification(true);
+    try {
+      await sendEmailVerification(user);
+      setAuthNotice(
+        `Verification link sent to ${user.email}. Open it from your inbox (or spam folder), then press "I've Verified — Check Again".`
+      );
+    } catch (error) {
+      setAuthError(formatAuthError(error, 'Could not send verification email.'));
+    } finally {
+      setSendingVerification(false);
+    }
+  };
+
+  const handleRefreshStatus = async () => {
+    setAuthError('');
+    setAuthNotice('');
+    setCheckingAdmin(true);
+    try {
+      const ok = await onRefreshAdmin();
+      if (!ok) {
+        const refreshed = auth.currentUser;
+        if (refreshed && !refreshed.emailVerified) {
+          setAuthError('Email is not verified yet. Please click the verification link in your inbox first.');
+        } else {
+          setAuthError('This email still does not have admin access. Ask the store owner to add it in Admin Settings.');
+        }
       }
+    } catch (error) {
+      setAuthError(formatAuthError(error, 'Could not refresh account status.'));
+    } finally {
+      setCheckingAdmin(false);
     }
   };
 
@@ -328,90 +528,182 @@ export function AdminPanel({
   }
 
   if (!user || !isAdmin) {
+    const needsVerification = Boolean(user && !user.emailVerified);
     return (
-      <main
-        dir={isUr ? 'rtl' : 'ltr'}
-        className="max-w-lg mx-auto px-5 py-16"
-      >
+      <main dir="ltr" className="max-w-lg mx-auto px-5 py-12 sm:py-16">
         <div
-          className="bg-[#1E2D4F] border border-[rgba(201,162,74,0.55)] p-8 text-center text-[#F6EEDC]"
+          className="bg-[#1E2D4F] border border-[rgba(201,162,74,0.55)] p-6 sm:p-8 text-center text-[#F6EEDC]"
           style={{ boxShadow: '0 24px 60px rgba(0,0,0,0.45)' }}
         >
-          <p
-            dir="ltr"
-            className="font-mono-gallery text-[11px] uppercase tracking-[0.14em] text-[#D9A441] mb-2"
-          >
-            GM Mobile · Owner Access
+          <p className="font-mono-gallery text-[11px] uppercase tracking-[0.14em] text-[#D9A441] mb-2">
+            GM Mobile · Admin Access
           </p>
           <h1 className="font-condensed font-semibold uppercase text-3xl text-[#F6EEDC]">
-            {isUr ? 'ایڈمن پینل — جی ایم موبائل' : 'Admin Panel'}
+            {needsVerification ? 'Verify Your Email' : 'Admin Panel'}
           </h1>
-          <p className="mt-3 text-sm text-[rgba(246,238,220,0.72)] leading-relaxed">
-            {user && !isAdmin ? (
-              <>
-                {isUr ? (
-                  <>
-                    آپ <bdi dir="ltr">{user.email}</bdi> سے لاگ ان ہیں۔ براہِ کرم مالک کے{' '}
-                    <bdi dir="ltr">Google</bdi> اکاؤنٹ (<bdi dir="ltr">{ADMIN_EMAIL}</bdi>) سے سائن ان کریں۔
-                  </>
-                ) : (
-                  `Signed in as ${user.email}, which does not have admin permission. Please sign in with the store owner Google account (${ADMIN_EMAIL}).`
-                )}
-              </>
-            ) : isUr ? (
-              <>
-                پروڈکٹس، قیمتیں، تصاویر، واٹس ایپ نمبر اور کسٹمر آرڈرز تبدیل کرنے کے لیے اپنے{' '}
-                <bdi dir="ltr">Google</bdi> اکاؤنٹ (<bdi dir="ltr">{ADMIN_EMAIL}</bdi>) سے سائن ان کریں۔
-              </>
-            ) : (
-              `Sign in with your authorized Google account (${ADMIN_EMAIL}) to manage panels, accessories, pricing, WhatsApp settings, and orders.`
-            )}
+          <p className="mt-3 text-sm text-[rgba(246,238,220,0.74)] leading-relaxed">
+            {needsVerification
+              ? `Signed in as ${user?.email}. Verify your email address once to unlock admin access.`
+              : user && !isAdmin
+              ? `Signed in as ${user.email}, which does not have admin access yet. Ask the store owner to authorize this email or sign in with an authorized account.`
+              : 'Sign in with your authorized email and password, or continue with Google.'}
           </p>
 
+          {authNotice && (
+            <p className="mt-4 text-xs text-emerald-100 bg-emerald-950/60 border border-emerald-400/40 p-3 leading-relaxed text-left">
+              {authNotice}
+            </p>
+          )}
+
           {authError && (
-            <p className="mt-4 text-xs text-rose-200 bg-rose-950/60 border border-rose-400/40 p-3 leading-relaxed">
+            <p className="mt-4 text-xs text-rose-200 bg-rose-950/60 border border-rose-400/40 p-3 leading-relaxed text-left">
               {authError}
             </p>
           )}
 
-          <div className="mt-6 flex flex-col gap-3">
-            {user ? (
-              <button
-                type="button"
-                onClick={() => void signOut(auth)}
-                className="w-full h-[46px] bg-[#F6EEDC] text-[#14213D] font-condensed uppercase tracking-[0.1em] text-sm font-medium hover:bg-[#E9DCC0] cursor-pointer transition-colors"
-              >
-                {isUr ? 'سائن آؤٹ کریں اور دوسرا اکاؤنٹ لگائیں' : 'Sign out & switch account'}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void handleSignIn()}
-                className="w-full h-[48px] bg-[#D9A441] text-[#14213D] font-condensed uppercase tracking-[0.06em] text-base font-semibold hover:bg-[#F6EEDC] cursor-pointer transition-colors"
-              >
-                {isUr ? (
-                  <>
-                    <bdi dir="ltr">Google</bdi> سے سائن ان کریں
-                  </>
-                ) : (
-                  'Sign in with Google'
-                )}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onBackToStore}
-              className="w-full h-[44px] border border-[rgba(246,238,220,0.35)] text-[#F6EEDC] hover:border-[#F6EEDC] font-mono-gallery text-xs uppercase tracking-[0.06em] cursor-pointer transition-colors"
-            >
-              {isUr ? (
-                <>
-                  واپس <bdi dir="ltr">3D</bdi> گیلری پر جائیں
-                </>
-              ) : (
-                'Back to 3D Gallery'
+          {user ? (
+            <div className="mt-6 flex flex-col gap-3">
+              {needsVerification && (
+                <button
+                  type="button"
+                  disabled={sendingVerification}
+                  onClick={() => void handleSendVerification()}
+                  className="w-full h-[46px] bg-[#D9A441] text-[#14213D] font-condensed uppercase tracking-[0.06em] text-base font-semibold hover:bg-[#F6EEDC] disabled:opacity-60 cursor-pointer transition-colors inline-flex items-center justify-center gap-2"
+                >
+                  <Mail className="w-4 h-4" />
+                  <span>{sendingVerification ? 'Sending...' : 'Send Verification Email'}</span>
+                </button>
               )}
-            </button>
-          </div>
+              <button
+                type="button"
+                disabled={checkingAdmin}
+                onClick={() => void handleRefreshStatus()}
+                className="w-full h-[44px] border border-[#D9A441] text-[#D9A441] hover:bg-[#D9A441] hover:text-[#14213D] disabled:opacity-60 font-mono-gallery text-xs uppercase tracking-[0.06em] cursor-pointer transition-colors inline-flex items-center justify-center gap-2"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${checkingAdmin ? 'animate-spin' : ''}`} />
+                <span>
+                  {checkingAdmin
+                    ? 'Checking...'
+                    : needsVerification
+                    ? "I've Verified — Check Again"
+                    : 'Check Admin Access Again'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthError('');
+                  setAuthNotice('');
+                  void signOut(auth);
+                }}
+                className="w-full h-[44px] bg-[#F6EEDC] text-[#14213D] font-condensed uppercase tracking-[0.08em] text-sm font-medium hover:bg-[#E9DCC0] cursor-pointer transition-colors"
+              >
+                Sign out & switch account
+              </button>
+              <button
+                type="button"
+                onClick={onBackToStore}
+                className="w-full h-[42px] border border-[rgba(246,238,220,0.3)] text-[#F6EEDC] hover:border-[#F6EEDC] font-mono-gallery text-xs uppercase tracking-[0.06em] cursor-pointer transition-colors"
+              >
+                Back to 3D Gallery
+              </button>
+            </div>
+          ) : (
+            <div className="mt-6 space-y-4">
+              <form onSubmit={handleEmailSignIn} className="space-y-3 text-left">
+                <div>
+                  <label
+                    htmlFor="admin-login-email"
+                    className="block font-mono-gallery text-[10px] uppercase tracking-[0.12em] text-[rgba(246,238,220,0.7)] mb-1.5"
+                  >
+                    Email Address
+                  </label>
+                  <input
+                    id="admin-login-email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="you@gmail.com"
+                    className="w-full h-[44px] px-3.5 bg-[#14213D] border border-[rgba(246,238,220,0.28)] focus:border-[#D9A441] focus:outline-none text-sm text-[#F6EEDC] placeholder:text-[rgba(246,238,220,0.35)]"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label
+                      htmlFor="admin-login-password"
+                      className="block font-mono-gallery text-[10px] uppercase tracking-[0.12em] text-[rgba(246,238,220,0.7)]"
+                    >
+                      Password
+                    </label>
+                    <button
+                      type="button"
+                      disabled={sendingReset}
+                      onClick={() => void handleForgotPassword()}
+                      className="font-mono-gallery text-[10px] uppercase tracking-[0.06em] text-[#D9A441] hover:text-[#F6EEDC] disabled:opacity-60 cursor-pointer"
+                    >
+                      {sendingReset ? 'Sending...' : 'Forgot password?'}
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <input
+                      id="admin-login-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      required
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder="Enter your password"
+                      className="w-full h-[44px] pl-3.5 pr-11 bg-[#14213D] border border-[rgba(246,238,220,0.28)] focus:border-[#D9A441] focus:outline-none text-sm text-[#F6EEDC] placeholder:text-[rgba(246,238,220,0.35)]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-0 top-0 h-[44px] w-11 flex items-center justify-center text-[rgba(246,238,220,0.6)] hover:text-[#F6EEDC] cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={signingInEmail || signingInGoogle}
+                  className="w-full h-[48px] bg-[#D9A441] text-[#14213D] font-condensed uppercase tracking-[0.08em] text-base font-semibold hover:bg-[#F6EEDC] disabled:opacity-60 cursor-pointer transition-colors"
+                >
+                  {signingInEmail ? 'Signing in...' : 'Sign In'}
+                </button>
+              </form>
+
+              <div className="flex items-center gap-3 py-1">
+                <span className="flex-1 h-px bg-[rgba(246,238,220,0.18)]" />
+                <span className="font-mono-gallery text-[10px] uppercase tracking-[0.14em] text-[rgba(246,238,220,0.5)]">
+                  OR
+                </span>
+                <span className="flex-1 h-px bg-[rgba(246,238,220,0.18)]" />
+              </div>
+
+              <button
+                type="button"
+                disabled={signingInGoogle || signingInEmail}
+                onClick={() => void handleGoogleSignIn()}
+                className="w-full h-[46px] bg-[#F6EEDC] text-[#14213D] font-condensed uppercase tracking-[0.06em] text-sm font-semibold hover:bg-[#E9DCC0] disabled:opacity-60 cursor-pointer transition-colors"
+              >
+                {signingInGoogle ? 'Opening Google...' : 'Continue with Google'}
+              </button>
+
+              <button
+                type="button"
+                onClick={onBackToStore}
+                className="w-full h-[42px] border border-[rgba(246,238,220,0.3)] text-[#F6EEDC] hover:border-[#F6EEDC] font-mono-gallery text-xs uppercase tracking-[0.06em] cursor-pointer transition-colors"
+              >
+                Back to 3D Gallery
+              </button>
+            </div>
+          )}
         </div>
       </main>
     );
@@ -870,6 +1162,7 @@ export function AdminPanel({
 
       {/* SETTINGS TAB */}
       {tab === 'settings' && (
+        <>
         <form
           onSubmit={handleSaveSettings}
           className="mt-6 max-w-2xl bg-white border border-slate-200 rounded-xl p-6 space-y-4"
@@ -1051,6 +1344,118 @@ export function AdminPanel({
             {savingSettings ? 'Saving...' : 'Save Settings'}
           </button>
         </form>
+
+        {/* Dedicated /admin Link & Multi-Admin Buyer Access */}
+        <div className="mt-6 max-w-2xl bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-amber-600" />
+                <span>{isUr ? 'الگ ایڈمن لنک' : 'Dedicated Admin Link'}</span>
+              </h2>
+              <p className="text-xs text-slate-600 mt-1">
+                {isUr
+                  ? 'یہ لنک پبلک اسٹور میں چھپا ہوا ہے۔ صرف اس لنک سے ایڈمن پینل کھلتا ہے۔'
+                  : 'Hidden from the public storefront. Open this direct link to access the Admin Panel.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              readOnly
+              value={adminUrl}
+              className="flex-1 h-10 px-3 rounded-lg border border-slate-300 bg-slate-50 text-xs font-mono text-slate-800"
+            />
+            <button
+              type="button"
+              onClick={() => void handleCopyAdminLink()}
+              className="h-10 px-4 rounded-lg bg-[#14213D] text-[#F6EEDC] hover:bg-[#1E2D4F] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+            >
+              {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedLink ? (isUr ? 'کاپی ہو گیا' : 'Copied') : isUr ? 'لنک کاپی کریں' : 'Copy Link'}</span>
+            </button>
+          </div>
+
+          <p className="text-[11px] text-slate-500 font-mono">
+            Backup URL: {typeof window !== 'undefined' ? `${window.location.origin}/#/admin` : '/#/admin'}
+          </p>
+
+          {isSuperOwner && (
+            <div className="pt-5 border-t border-slate-200 space-y-4">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  {isUr ? 'کلائنٹ / بائیر کو الگ Gmail ایڈمن رسائی دیں' : 'Authorize Buyer / Staff Gmail'}
+                </h3>
+                <p className="text-xs text-slate-600 mt-1">
+                  {isUr
+                    ? 'اپنا Gmail دیے بغیر خریدار کا اپنا Gmail یہاں شامل کریں تاکہ وہ اپنے Google اکاؤنٹ سے /admin پر لاگ ان کر سکے۔'
+                    : 'Add a buyer or staff Gmail below so they can manage the store at /admin with their own Google account — without sharing yours.'}
+                </p>
+              </div>
+
+              <form onSubmit={handleAddAdminEmail} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <input
+                  type="email"
+                  value={newAdminEmail}
+                  onChange={(e) => setNewAdminEmail(e.target.value)}
+                  placeholder="buyer@gmail.com"
+                  required
+                  className="sm:col-span-6 h-10 px-3 rounded-lg border border-slate-300 text-sm"
+                />
+                <input
+                  type="text"
+                  value={newAdminLabel}
+                  onChange={(e) => setNewAdminLabel(e.target.value)}
+                  placeholder={isUr ? 'نام / دکان (اختیاری)' : 'Name / Shop (optional)'}
+                  className="sm:col-span-3 h-10 px-3 rounded-lg border border-slate-300 text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={savingAdminEmail}
+                  className="sm:col-span-3 h-10 px-4 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-60"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{savingAdminEmail ? '...' : isUr ? 'ایڈ کریں' : 'Add Admin'}</span>
+                </button>
+              </form>
+
+              {adminEmails.length > 0 ? (
+                <ul className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+                  {adminEmails.map((entry) => (
+                    <li
+                      key={entry.email}
+                      className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-sm"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-mono text-xs text-slate-900 truncate">{entry.email}</p>
+                        {entry.label && (
+                          <p className="text-[11px] text-slate-500 truncate">{entry.label}</p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleRemoveAdminEmail(entry.email)}
+                        className="text-rose-600 hover:text-rose-700 text-xs font-medium inline-flex items-center gap-1 cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>{isUr ? 'ہٹائیں' : 'Remove'}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-slate-500">
+                  {isUr
+                    ? 'ابھی کوئی اضافی کلائنٹ Gmail شامل نہیں ہے۔'
+                    : 'No additional buyer Gmail accounts added yet.'}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+        </>
       )}
 
       {/* PRODUCT EDITOR MODAL */}
