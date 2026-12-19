@@ -9,12 +9,15 @@ import firebaseConfig from '../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
 
-// Pass explicit firestoreDatabaseId and force HTTP long polling so Cloud Firestore
-// connects reliably without 10s WebChannel stalls inside iframes or mobile networks.
+// Pass explicit firestoreDatabaseId and force HTTP long polling with a bounded
+// timeout so admin/order requests stay reliable inside iframes and mobile networks.
 export const db = initializeFirestore(
   app,
   {
     experimentalForceLongPolling: true,
+    experimentalLongPollingOptions: {
+      timeoutSeconds: 15,
+    },
   },
   firebaseConfig.firestoreDatabaseId
 );

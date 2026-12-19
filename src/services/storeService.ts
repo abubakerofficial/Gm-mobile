@@ -11,7 +11,6 @@ import {
   setDoc,
   Timestamp,
   updateDoc,
-  where,
 } from 'firebase/firestore';
 import {
   ADMIN_EMAIL,
@@ -34,6 +33,10 @@ import {
   sanitizeDocId,
   sanitizeWhatsappNumber,
 } from '../utils/storeLogic';
+import {
+  restBatchGetDoc,
+  restQueryVisibleProducts,
+} from './firestoreRest';
 import type { User } from 'firebase/auth';
 
 export async function checkUserIsAdmin(user: User | null): Promise<boolean> {
@@ -51,13 +54,11 @@ export async function checkUserIsAdmin(user: User | null): Promise<boolean> {
 }
 
 export async function loadStoreSettings(): Promise<StoreSettings> {
-  const path = 'settings/store';
   try {
-    const snap = await getDoc(doc(db, 'settings', 'store'));
-    if (!snap.exists()) {
+    const d = await restBatchGetDoc('settings', 'store');
+    if (!d) {
       return DEFAULT_SETTINGS;
     }
-    const d = snap.data();
     return {
       shopName: typeof d.shopName === 'string' && d.shopName ? d.shopName : DEFAULT_SETTINGS.shopName,
       shopNameUrdu: typeof d.shopNameUrdu === 'string' ? d.shopNameUrdu : DEFAULT_SETTINGS.shopNameUrdu,
@@ -76,8 +77,7 @@ export async function loadStoreSettings(): Promise<StoreSettings> {
           ? d.freeDeliveryThreshold
           : DEFAULT_SETTINGS.freeDeliveryThreshold,
     };
-  } catch (error) {
-    console.warn('Using default store settings:', error);
+  } catch {
     return DEFAULT_SETTINGS;
   }
 }
@@ -132,24 +132,20 @@ function mapDocToProduct(id: string, d: Record<string, unknown>): ProductItem {
     description: typeof d.description === 'string' ? d.description : undefined,
     sku: typeof d.sku === 'string' ? d.sku : undefined,
     hasOverride: true,
-    updatedAt: d.updatedAt instanceof Timestamp ? d.updatedAt.toDate().toISOString() : undefined,
+    updatedAt:
+      d.updatedAt instanceof Timestamp
+        ? d.updatedAt.toDate().toISOString()
+        : typeof d.updatedAt === 'string'
+        ? d.updatedAt
+        : undefined,
   };
 }
 
 export async function loadPublicProductOverrides(): Promise<ProductItem[]> {
-  const path = 'products';
   try {
-    const q = query(
-      collection(db, path),
-      where('hidden', '==', false),
-      limit(250)
-    );
-    const snap = await getDocs(q);
-    return snap.docs.map((docSnap) =>
-      mapDocToProduct(docSnap.id, docSnap.data() as Record<string, unknown>)
-    );
-  } catch (error) {
-    console.warn('Could not load Firestore product overrides:', error);
+    const rows = await restQueryVisibleProducts(250);
+    return rows.map((row) => mapDocToProduct(row.id, row.data));
+  } catch {
     return [];
   }
 }
