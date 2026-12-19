@@ -164,9 +164,34 @@ export function AdminPanel({
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (error) {
-      setAuthError(
-        error instanceof Error ? error.message : 'Google sign-in failed.'
-      );
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code || '')
+          : '';
+      if (code === 'auth/unauthorized-domain') {
+        const host = window.location.hostname;
+        setAuthError(
+          isUr
+            ? `یہ ڈومین (${host}) ابھی Firebase میں اجازت یافتہ نہیں ہے۔ Firebase Console → Authentication → Settings → Authorized domains میں "${host}" شامل کریں، پھر دوبارہ لاگ ان کریں۔`
+            : `Domain "${host}" is not authorized in Firebase yet. Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains, then sign in again.`
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setAuthError(
+          isUr
+            ? 'براؤزر نے Google لاگ ان پاپ اپ روک دیا ہے۔ براہِ کرم پاپ اپ Allow کریں اور دوبارہ کوشش کریں۔'
+            : 'Browser blocked the Google sign-in popup. Please allow popups for this site and try again.'
+        );
+      } else if (code === 'auth/popup-closed-by-user') {
+        setAuthError(
+          isUr
+            ? 'لاگ ان ونڈو بند ہو گئی۔ دوبارہ کوشش کریں۔'
+            : 'Sign-in window was closed. Please try again.'
+        );
+      } else {
+        setAuthError(
+          error instanceof Error ? error.message : 'Google sign-in failed.'
+        );
+      }
     }
   };
 
@@ -304,27 +329,47 @@ export function AdminPanel({
 
   if (!user || !isAdmin) {
     return (
-      <main className="max-w-lg mx-auto px-5 py-16">
+      <main
+        dir={isUr ? 'rtl' : 'ltr'}
+        className="max-w-lg mx-auto px-5 py-16"
+      >
         <div
           className="bg-[#1E2D4F] border border-[rgba(201,162,74,0.55)] p-8 text-center text-[#F6EEDC]"
           style={{ boxShadow: '0 24px 60px rgba(0,0,0,0.45)' }}
         >
-          <p className="font-mono-gallery text-[11px] uppercase tracking-[0.14em] text-[#D9A441] mb-2">
+          <p
+            dir="ltr"
+            className="font-mono-gallery text-[11px] uppercase tracking-[0.14em] text-[#D9A441] mb-2"
+          >
             GM Mobile · Owner Access
           </p>
           <h1 className="font-condensed font-semibold uppercase text-3xl text-[#F6EEDC]">
             {isUr ? 'ایڈمن پینل — جی ایم موبائل' : 'Admin Panel'}
           </h1>
           <p className="mt-3 text-sm text-[rgba(246,238,220,0.72)] leading-relaxed">
-            {user && !isAdmin
-              ? `Signed in as ${user.email}, which does not have admin permission. Please sign in with the store owner Google account (${ADMIN_EMAIL}).`
-              : isUr
-              ? 'پروڈکٹس، قیمتیں، تصاویر، واٹس ایپ نمبر اور کسٹمر آرڈرز تبدیل کرنے کے لیے Google اکاؤنٹ سے سائن ان کریں۔'
-              : 'Sign in with your authorized Google account to manage panels, accessories, pricing, WhatsApp settings, and orders.'}
+            {user && !isAdmin ? (
+              <>
+                {isUr ? (
+                  <>
+                    آپ <bdi dir="ltr">{user.email}</bdi> سے لاگ ان ہیں۔ براہِ کرم مالک کے{' '}
+                    <bdi dir="ltr">Google</bdi> اکاؤنٹ (<bdi dir="ltr">{ADMIN_EMAIL}</bdi>) سے سائن ان کریں۔
+                  </>
+                ) : (
+                  `Signed in as ${user.email}, which does not have admin permission. Please sign in with the store owner Google account (${ADMIN_EMAIL}).`
+                )}
+              </>
+            ) : isUr ? (
+              <>
+                پروڈکٹس، قیمتیں، تصاویر، واٹس ایپ نمبر اور کسٹمر آرڈرز تبدیل کرنے کے لیے اپنے{' '}
+                <bdi dir="ltr">Google</bdi> اکاؤنٹ (<bdi dir="ltr">{ADMIN_EMAIL}</bdi>) سے سائن ان کریں۔
+              </>
+            ) : (
+              `Sign in with your authorized Google account (${ADMIN_EMAIL}) to manage panels, accessories, pricing, WhatsApp settings, and orders.`
+            )}
           </p>
 
           {authError && (
-            <p className="mt-4 text-xs text-rose-200 bg-rose-950/60 border border-rose-400/40 p-3">
+            <p className="mt-4 text-xs text-rose-200 bg-rose-950/60 border border-rose-400/40 p-3 leading-relaxed">
               {authError}
             </p>
           )}
@@ -336,23 +381,35 @@ export function AdminPanel({
                 onClick={() => void signOut(auth)}
                 className="w-full h-[46px] bg-[#F6EEDC] text-[#14213D] font-condensed uppercase tracking-[0.1em] text-sm font-medium hover:bg-[#E9DCC0] cursor-pointer transition-colors"
               >
-                Sign out & switch account
+                {isUr ? 'سائن آؤٹ کریں اور دوسرا اکاؤنٹ لگائیں' : 'Sign out & switch account'}
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => void handleSignIn()}
-                className="w-full h-[48px] bg-[#D9A441] text-[#14213D] font-condensed uppercase tracking-[0.12em] text-base font-semibold hover:bg-[#F6EEDC] cursor-pointer transition-colors"
+                className="w-full h-[48px] bg-[#D9A441] text-[#14213D] font-condensed uppercase tracking-[0.06em] text-base font-semibold hover:bg-[#F6EEDC] cursor-pointer transition-colors"
               >
-                {isUr ? 'Google سے سائن ان کریں' : 'Sign in with Google'}
+                {isUr ? (
+                  <>
+                    <bdi dir="ltr">Google</bdi> سے سائن ان کریں
+                  </>
+                ) : (
+                  'Sign in with Google'
+                )}
               </button>
             )}
             <button
               type="button"
               onClick={onBackToStore}
-              className="w-full h-[44px] border border-[rgba(246,238,220,0.35)] text-[#F6EEDC] hover:border-[#F6EEDC] font-mono-gallery text-xs uppercase tracking-[0.1em] cursor-pointer transition-colors"
+              className="w-full h-[44px] border border-[rgba(246,238,220,0.35)] text-[#F6EEDC] hover:border-[#F6EEDC] font-mono-gallery text-xs uppercase tracking-[0.06em] cursor-pointer transition-colors"
             >
-              {isUr ? 'واپس 3D گیلری پر جائیں' : 'Back to 3D Gallery'}
+              {isUr ? (
+                <>
+                  واپس <bdi dir="ltr">3D</bdi> گیلری پر جائیں
+                </>
+              ) : (
+                'Back to 3D Gallery'
+              )}
             </button>
           </div>
         </div>

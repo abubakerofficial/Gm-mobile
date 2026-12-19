@@ -529,7 +529,7 @@ export const Gallery3D = forwardRef<Gallery3DHandle, Gallery3DProps>(function Ga
       });
     };
 
-    const failSafeTimer = window.setTimeout(triggerReady, 4000);
+    const failSafeTimer = window.setTimeout(triggerReady, 1000);
 
     // Fallback placeholder dark-gold canvas texture while images stream in
     const fallbackCanvas = document.createElement('canvas');
