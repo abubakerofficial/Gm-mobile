@@ -46,3 +46,63 @@ export function isPreviewEnvironment(hostname: string): boolean {
   const h = hostname.toLowerCase();
   return h === 'localhost' || h === '127.0.0.1' || h.endsWith('.run.app');
 }
+
+export interface AuthProviderInfoLike {
+  providerId?: string | null;
+  email?: string | null;
+}
+
+export interface AuthUserLike {
+  email?: string | null;
+  emailVerified?: boolean;
+  providerData?: Array<AuthProviderInfoLike | null | undefined>;
+}
+
+export interface ResolvedUserEmail {
+  email: string;
+  isVerified: boolean;
+  fromGoogleProvider: boolean;
+}
+
+/**
+ * Resolves the signed-in user's email safely even when Firebase leaves
+ * top-level `user.email` as `null` (for example, when "Multiple accounts per
+ * email" is enabled alongside Google Sign-In).
+ */
+export function getUserEmailInfo(user: AuthUserLike | null | undefined): ResolvedUserEmail {
+  if (!user) {
+    return { email: '', isVerified: false, fromGoogleProvider: false };
+  }
+  const topLevel = typeof user.email === 'string' ? normalizeAdminEmail(user.email) : '';
+  if (topLevel) {
+    const hasGoogle = Boolean(
+      user.providerData?.some((p) => p?.providerId === 'google.com' && typeof p.email === 'string' && normalizeAdminEmail(p.email) === topLevel)
+    );
+    return {
+      email: topLevel,
+      isVerified: Boolean(user.emailVerified || hasGoogle),
+      fromGoogleProvider: hasGoogle && !user.emailVerified,
+    };
+  }
+  const googleProvider = user.providerData?.find(
+    (p) => p?.providerId === 'google.com' && typeof p.email === 'string' && p.email.trim().length > 0
+  );
+  if (googleProvider?.email) {
+    return {
+      email: normalizeAdminEmail(googleProvider.email),
+      isVerified: true,
+      fromGoogleProvider: true,
+    };
+  }
+  const anyProvider = user.providerData?.find(
+    (p) => typeof p?.email === 'string' && p.email.trim().length > 0
+  );
+  if (anyProvider?.email) {
+    return {
+      email: normalizeAdminEmail(anyProvider.email),
+      isVerified: Boolean(user.emailVerified),
+      fromGoogleProvider: false,
+    };
+  }
+  return { email: '', isVerified: false, fromGoogleProvider: false };
+}

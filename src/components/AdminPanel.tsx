@@ -60,7 +60,11 @@ import {
   sanitizeDocId,
   sanitizeWhatsappNumber,
 } from '../utils/storeLogic';
-import { isValidAdminEmail, normalizeAdminEmail } from '../utils/routing';
+import {
+  getUserEmailInfo,
+  isValidAdminEmail,
+  normalizeAdminEmail,
+} from '../utils/routing';
 import { BUNDLED_CATALOG } from '../data/panelCatalog';
 
 interface AdminPanelProps {
@@ -129,8 +133,9 @@ export function AdminPanel({
   const [savingSettings, setSavingSettings] = useState(false);
   const [savingProduct, setSavingProduct] = useState(false);
 
+  const userEmailInfo = useMemo(() => getUserEmailInfo(user), [user]);
   const isSuperOwner = Boolean(
-    user && user.email === ADMIN_EMAIL && user.emailVerified
+    userEmailInfo.email === normalizeAdminEmail(ADMIN_EMAIL) && userEmailInfo.isVerified
   );
   const [adminEmails, setAdminEmails] = useState<AdminEmailRecord[]>([]);
   const [newAdminEmail, setNewAdminEmail] = useState('');
@@ -365,7 +370,7 @@ export function AdminPanel({
     try {
       await sendEmailVerification(user);
       setAuthNotice(
-        `Verification link sent to ${user.email}. Open it from your inbox (or spam folder), then press "I've Verified — Check Again".`
+        `Verification link sent to ${userEmailInfo.email || 'your email'}. Open it from your inbox (or spam folder), then press "I've Verified — Check Again".`
       );
     } catch (error) {
       setAuthError(formatAuthError(error, 'Could not send verification email.'));
@@ -381,8 +386,12 @@ export function AdminPanel({
     try {
       const ok = await onRefreshAdmin();
       if (!ok) {
-        const refreshed = auth.currentUser;
-        if (refreshed && !refreshed.emailVerified) {
+        const refreshedInfo = getUserEmailInfo(auth.currentUser);
+        if (!refreshedInfo.email) {
+          setAuthError(
+            'This account did not share an email address with Firebase. Please sign out and sign in with Email & Password, or enable "Link accounts that use the same email" in Firebase Console.'
+          );
+        } else if (!refreshedInfo.isVerified) {
           setAuthError('Email is not verified yet. Please click the verification link in your inbox first.');
         } else {
           setAuthError('This email still does not have admin access. Ask the store owner to add it in Admin Settings.');
@@ -528,7 +537,8 @@ export function AdminPanel({
   }
 
   if (!user || !isAdmin) {
-    const needsVerification = Boolean(user && !user.emailVerified);
+    const hasEmail = Boolean(userEmailInfo.email);
+    const needsVerification = Boolean(user && hasEmail && !userEmailInfo.isVerified);
     return (
       <main dir="ltr" className="max-w-lg mx-auto px-5 py-12 sm:py-16">
         <div
@@ -543,9 +553,11 @@ export function AdminPanel({
           </h1>
           <p className="mt-3 text-sm text-[rgba(246,238,220,0.74)] leading-relaxed">
             {needsVerification
-              ? `Signed in as ${user?.email}. Verify your email address once to unlock admin access.`
+              ? `Signed in as ${userEmailInfo.email}. Verify your email address once to unlock admin access.`
+              : user && !hasEmail
+              ? 'This Google sign-in did not share an email address with Firebase. Sign out and use Email & Password, or enable "Link accounts that use the same email" in Firebase Console → Authentication → Settings.'
               : user && !isAdmin
-              ? `Signed in as ${user.email}, which does not have admin access yet. Ask the store owner to authorize this email or sign in with an authorized account.`
+              ? `Signed in as ${userEmailInfo.email}, which does not have admin access yet. Ask the store owner to authorize this email or sign in with an authorized account.`
               : 'Sign in with your authorized email and password, or continue with Google.'}
           </p>
 
@@ -728,7 +740,7 @@ export function AdminPanel({
           <h1 className="font-condensed font-semibold uppercase text-3xl text-[#F6EEDC]">
             {isUr ? 'ایڈمن پینل — جی ایم موبائل' : 'Admin Panel — GM Mobile'}
           </h1>
-          <p className="font-mono-gallery text-xs text-[rgba(246,238,220,0.6)] mt-1">{user.email}</p>
+          <p className="font-mono-gallery text-xs text-[rgba(246,238,220,0.6)] mt-1">{userEmailInfo.email || user.uid}</p>
         </div>
 
         <button

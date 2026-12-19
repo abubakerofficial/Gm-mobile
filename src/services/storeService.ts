@@ -35,6 +35,7 @@ import {
   sanitizeWhatsappNumber,
 } from '../utils/storeLogic';
 import {
+  getUserEmailInfo,
   isValidAdminEmail,
   normalizeAdminEmail,
 } from '../utils/routing';
@@ -46,7 +47,8 @@ import type { User } from 'firebase/auth';
 
 export async function checkUserIsAdmin(user: User | null): Promise<boolean> {
   if (!user) return false;
-  if (user.email === ADMIN_EMAIL && user.emailVerified) {
+  const emailInfo = getUserEmailInfo(user);
+  if (emailInfo.email === normalizeAdminEmail(ADMIN_EMAIL) && emailInfo.isVerified) {
     return true;
   }
   try {
@@ -55,15 +57,12 @@ export async function checkUserIsAdmin(user: User | null): Promise<boolean> {
   } catch {
     // Continue checking email authorization
   }
-  if (user.email && user.emailVerified) {
-    const emailKey = normalizeAdminEmail(user.email);
-    if (isValidAdminEmail(emailKey)) {
-      try {
-        const emailSnap = await getDoc(doc(db, 'adminEmails', emailKey));
-        if (emailSnap.exists()) return true;
-      } catch {
-        return false;
-      }
+  if (emailInfo.email && emailInfo.isVerified && isValidAdminEmail(emailInfo.email)) {
+    try {
+      const emailSnap = await getDoc(doc(db, 'adminEmails', emailInfo.email));
+      if (emailSnap.exists()) return true;
+    } catch {
+      return false;
     }
   }
   return false;

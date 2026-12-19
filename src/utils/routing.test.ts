@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  getUserEmailInfo,
   isAdminRoute,
   isPreviewEnvironment,
   isValidAdminEmail,
@@ -35,4 +36,27 @@ test('isPreviewEnvironment enables download button only in preview/localhost', (
   assert.equal(isPreviewEnvironment('ais-pre-abc.asia-southeast1.run.app'), true);
   assert.equal(isPreviewEnvironment('gmmobile.rf.gd'), false);
   assert.equal(isPreviewEnvironment('gm-mobile.vercel.app'), false);
+});
+
+test('getUserEmailInfo falls back to Google providerData when user.email is null', () => {
+  assert.deepEqual(
+    getUserEmailInfo({
+      email: null,
+      emailVerified: false,
+      providerData: [{ providerId: 'google.com', email: 'Buyer@Gmail.com' }],
+    }),
+    { email: 'buyer@gmail.com', isVerified: true, fromGoogleProvider: true }
+  );
+  assert.deepEqual(
+    getUserEmailInfo({
+      email: 'user@gmail.com',
+      emailVerified: false,
+      providerData: [{ providerId: 'password', email: 'user@gmail.com' }],
+    }),
+    { email: 'user@gmail.com', isVerified: false, fromGoogleProvider: false }
+  );
+  assert.deepEqual(
+    getUserEmailInfo({ email: null, emailVerified: false, providerData: [] }),
+    { email: '', isVerified: false, fromGoogleProvider: false }
+  );
 });
