@@ -8,7 +8,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { ProductCategory } from '../types';
-import { IMAGE_ASSETS } from '../data/panelCatalog';
+import { IMAGE_ASSETS, resolveProductImage } from '../data/panelCatalog';
 
 interface ProductImageProps {
   src?: string;
@@ -52,7 +52,7 @@ export function ProductImage({
   className = '',
   eager = false,
 }: ProductImageProps) {
-  const resolvedSrc = src && src.trim() ? src : DEFAULT_CATEGORY_IMAGES[category];
+  const resolvedSrc = resolveProductImage(src) || DEFAULT_CATEGORY_IMAGES[category];
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {

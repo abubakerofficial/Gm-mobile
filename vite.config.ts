@@ -33,6 +33,11 @@ export default defineConfig(() => {
     optimizeDeps: {
       include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
     },
+    build: {
+      // Embed the 9 compressed gallery images (18-61 KB each) directly inside the bundle
+      // so static hosts like InfinityFree only need index.html, .htaccess, and 2 asset files.
+      assetsInlineLimit: 100_000,
+    },
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {

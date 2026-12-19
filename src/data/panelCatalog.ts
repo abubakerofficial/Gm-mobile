@@ -1,19 +1,46 @@
 import { ProductItem } from '../types';
+import imgIphoneOled from '../assets/images/gallery_iphone_oled_1797699529007.jpg';
+import imgSamsungAmoled from '../assets/images/gallery_samsung_amoled_1797699531596.jpg';
+import imgAndroidIncell from '../assets/images/gallery_android_incell_1797699529193.jpg';
+import imgInfinixTecno from '../assets/images/gallery_infinix_tecno_1797699531465.jpg';
+import imgCovers from '../assets/images/gallery_luxury_covers_1797699530379.jpg';
+import imgSpeakers from '../assets/images/gallery_speakers_mics_1797699567510.jpg';
+import imgChargers from '../assets/images/gallery_fast_chargers_1797699567956.jpg';
+import imgEarbuds from '../assets/images/gallery_tws_earbuds_1797699569031.jpg';
+import imgParts from '../assets/images/gallery_repair_tools_1797699569214.jpg';
 
 export const IMAGE_ASSETS = {
-  hero: '/src/assets/images/gallery_iphone_oled_1797699529007.jpg',
-  iphoneOled: '/src/assets/images/gallery_iphone_oled_1797699529007.jpg',
-  samsungAmoled: '/src/assets/images/gallery_samsung_amoled_1797699531596.jpg',
-  androidIncell: '/src/assets/images/gallery_android_incell_1797699529193.jpg',
-  infinixTecno: '/src/assets/images/gallery_infinix_tecno_1797699531465.jpg',
-  covers: '/src/assets/images/gallery_luxury_covers_1797699530379.jpg',
-  speakers: '/src/assets/images/gallery_speakers_mics_1797699567510.jpg',
-  chargers: '/src/assets/images/gallery_fast_chargers_1797699567956.jpg',
-  earbuds: '/src/assets/images/gallery_tws_earbuds_1797699569031.jpg',
-  parts: '/src/assets/images/gallery_repair_tools_1797699569214.jpg',
+  hero: imgIphoneOled,
+  iphoneOled: imgIphoneOled,
+  samsungAmoled: imgSamsungAmoled,
+  androidIncell: imgAndroidIncell,
+  infinixTecno: imgInfinixTecno,
+  covers: imgCovers,
+  speakers: imgSpeakers,
+  chargers: imgChargers,
+  earbuds: imgEarbuds,
+  parts: imgParts,
   // Legacy alias kept so any Firestore overrides still resolve cleanly
-  panels: '/src/assets/images/gallery_iphone_oled_1797699529007.jpg',
+  panels: imgIphoneOled,
 } as const;
+
+const LEGACY_IMAGE_MAP: Record<string, string> = {
+  '/src/assets/images/gallery_iphone_oled_1797699529007.jpg': imgIphoneOled,
+  '/src/assets/images/gallery_samsung_amoled_1797699531596.jpg': imgSamsungAmoled,
+  '/src/assets/images/gallery_android_incell_1797699529193.jpg': imgAndroidIncell,
+  '/src/assets/images/gallery_infinix_tecno_1797699531465.jpg': imgInfinixTecno,
+  '/src/assets/images/gallery_luxury_covers_1797699530379.jpg': imgCovers,
+  '/src/assets/images/gallery_speakers_mics_1797699567510.jpg': imgSpeakers,
+  '/src/assets/images/gallery_fast_chargers_1797699567956.jpg': imgChargers,
+  '/src/assets/images/gallery_tws_earbuds_1797699569031.jpg': imgEarbuds,
+  '/src/assets/images/gallery_repair_tools_1797699569214.jpg': imgParts,
+};
+
+export function resolveProductImage(url?: string): string {
+  const cleaned = typeof url === 'string' ? url.trim() : '';
+  if (!cleaned) return '';
+  return LEGACY_IMAGE_MAP[cleaned] || cleaned;
+}
 
 function slugifyId(input: string): string {
   return input

@@ -8,6 +8,7 @@ import {
 import * as THREE from 'three';
 import { CurrencyCode, ProductItem } from '../types';
 import { formatMoney } from '../utils/storeLogic';
+import { resolveProductImage } from '../data/panelCatalog';
 
 export interface GalleryRect {
   left: number;
@@ -507,7 +508,8 @@ export const Gallery3D = forwardRef<Gallery3DHandle, Gallery3DProps>(function Ga
 
     const loadQueue = new Set<string>();
     baseExhibits.forEach((item) => {
-      if (item.imageUrl) loadQueue.add(item.imageUrl);
+      const resolved = resolveProductImage(item.imageUrl);
+      if (resolved) loadQueue.add(resolved);
     });
 
     let loadedCount = 0;
@@ -633,7 +635,7 @@ export const Gallery3D = forwardRef<Gallery3DHandle, Gallery3DProps>(function Ga
       group.add(frame);
 
       // 4. Product photograph plane
-      const imgUrl = item.product.imageUrl || '';
+      const imgUrl = resolveProductImage(item.product.imageUrl);
       const pMat = urlMaterials.get(imgUrl) || new THREE.MeshBasicMaterial({ map: placeholderTex });
       const printMesh = new THREE.Mesh(printGeo, pMat);
       printMesh.position.set(0, PY, 0.077);
@@ -1192,7 +1194,7 @@ export const Gallery3D = forwardRef<Gallery3DHandle, Gallery3DProps>(function Ga
             >
               <div className="aspect-[3/4] bg-[#15203A] p-2 ring-1 ring-[#C9A24A] overflow-hidden">
                 <img
-                  src={item.imageUrl}
+                  src={resolveProductImage(item.imageUrl)}
                   alt={item.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />

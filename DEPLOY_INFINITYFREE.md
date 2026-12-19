@@ -1,15 +1,15 @@
 # GM Mobile (جی ایم موبائل) — InfinityFree & Dedicated `/admin` Setup Guide
 
 ## 1. InfinityFree پر اپلوڈ کریں (`gm-mobile-infinityfree.zip`)
-پروجیکٹ کا تازہ ترین بلڈ **`gm-mobile-infinityfree.zip`** (تقریباً **1.1 MB**، تمام تصاویر compressed ہیں) اور **`dist/`** فولڈر میں تیار ہے۔
+پروجیکٹ کا تازہ ترین بلڈ **`gm-mobile-infinityfree.zip`** اب صرف **4 ضروری فائلوں** پر مشتمل ہے (تمام تصاویر اسی میں embedded ہیں — کوئی اضافی `src/` فولڈر نہیں):
 
-1. InfinityFree کا **Control Panel → File Manager** (یا **FileZilla FTP**) کھولیں۔
-2. **`htdocs/`** فولڈر کھولیں۔
-3. **`gm-mobile-infinityfree.zip`** کے اندر والی تمام فائلیں (یا `dist/` کی تمام فائلیں) سیدھا **`htdocs/`** میں اپلوڈ / extract کریں:
+1. InfinityFree کا **Control Panel → File Manager (`filemanager.ai`)** یا **FileZilla FTP** کھولیں۔
+2. **پہلے `htdocs/` فولڈر کے اندر جائیں** (یا `gmmobile.free.je/htdocs/` کھولیں)۔
+3. **`gm-mobile-infinityfree.zip`** کو **`htdocs/`** میں extract کریں — صرف یہ 4 فائلیں آئیں گی:
    - `index.html`
-   - `.htaccess` (یہ فائل `/admin` لنک اور تیز کیشنگ کے لیے بہت ضروری ہے)
-   - `assets/`
-   - `src/assets/images/`
+   - `.htaccess` (یہ فائل `/admin` لنک اور تیز کیشنگ کے لیے ضروری ہے)
+   - `assets/index-*.js`
+   - `assets/index-*.css`
 
 ## 2. الگ Admin Panel لنک (پبلک اسٹور سے چھپا ہوا)
 اب پبلک ویب سائٹ کے اوپر کوئی **Admin** بٹن نظر نہیں آتا۔ صرف آپ (یا جسے آپ لنک دیں) الگ لنک سے ایڈمن پینل کھول سکتے ہیں:
