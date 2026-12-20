@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Download, MessageCircle, Search, ShoppingBag } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, Copy, Download, FileCode2, FolderArchive, MessageCircle, Search, ShoppingBag, X } from 'lucide-react';
 import { LanguageCode, ProductCategory, StoreSettings } from '../types';
 import { buildWhatsappUrl } from '../utils/storeLogic';
 import { isPreviewEnvironment } from '../utils/routing';
@@ -27,20 +27,71 @@ export function GalleryNav({
 }: GalleryNavProps) {
   const isUr = lang === 'ur';
   const isSolid = mode !== 'gallery';
-  const showZipButton =
+  const showDownloadButton =
     typeof window !== 'undefined' &&
     isPreviewEnvironment(window.location.hostname);
+
+  const [dlOpen, setDlOpen] = useState(false);
+  const [downloadingKey, setDownloadingKey] = useState<'zip' | 'html' | null>(null);
+  const [dlMessage, setDlMessage] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<'zip' | 'html' | null>(null);
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const zipPath = '/gm-mobile-htdocs.zip';
+  const htmlPath = '/gm-mobile-index.html';
+
+  const triggerBlobDownload = async (
+    key: 'zip' | 'html',
+    url: string,
+    filename: string
+  ) => {
+    setDownloadingKey(key);
+    setDlMessage(null);
+    try {
+      const res = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const arrayBuf = await res.arrayBuffer();
+      // Force octet-stream so mobile Safari downloads instead of opening inline HTML
+      const blob = new Blob([arrayBuf], { type: 'application/octet-stream' });
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = filename;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+      setDlMessage(`Started download: ${filename}. If blocked on mobile, tap "Copy Link" and paste it in Safari/Chrome.`);
+    } catch {
+      setDlMessage('Direct download blocked in preview. Tap "Copy Link" below and open it in Safari or Chrome.');
+    } finally {
+      setDownloadingKey(null);
+    }
+  };
+
+  const handleCopyDownloadUrl = async (key: 'zip' | 'html', path: string) => {
+    try {
+      await navigator.clipboard.writeText(`${origin}${path}`);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey(null), 2000);
+    } catch {
+      setDlMessage(`Link: ${origin}${path}`);
+    }
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         onOpenList('all', true);
+      } else if (e.key === 'Escape' && dlOpen) {
+        setDlOpen(false);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onOpenList]);
+  }, [onOpenList, dlOpen]);
 
   const directWaUrl = buildWhatsappUrl(
     settings.whatsappNumber,
@@ -48,6 +99,7 @@ export function GalleryNav({
   );
 
   return (
+    <>
     <header
       dir="ltr"
       className={`fixed top-0 left-0 right-0 z-30 flex items-center transition-colors duration-300 ${
@@ -154,14 +206,16 @@ export function GalleryNav({
           </kbd>
         </button>
 
-        {/* Preview-only Single-File InfinityFree index.html Download Button */}
-        {showZipButton && (
-          <a
-            href="/gm-mobile-index.html?v=3"
-            download="index.html"
-            aria-label="Download index.html for InfinityFree"
-            title="Download single-file index.html to upload directly inside InfinityFree htdocs/ (no ZIP needed)"
-            className="nav-fade flex items-center gap-1.5 rounded-full bg-[#D9A441] hover:bg-[#F6EEDC] text-[#14213D] font-mono-gallery font-medium px-3 transition-colors shrink-0 whitespace-nowrap"
+        {/* Preview-only InfinityFree Download Modal Trigger */}
+        {showDownloadButton && (
+          <button
+            type="button"
+            onClick={() => {
+              setDlMessage(null);
+              setDlOpen(true);
+            }}
+            aria-label="Download InfinityFree files"
+            className="nav-fade flex items-center gap-1.5 rounded-full bg-[#D9A441] hover:bg-[#F6EEDC] text-[#14213D] font-mono-gallery font-medium px-3 transition-colors shrink-0 whitespace-nowrap cursor-pointer"
             style={{
               ['--d' as string]: '720ms',
               height: 'max(26px, calc(27 * var(--u)))',
@@ -170,9 +224,9 @@ export function GalleryNav({
             }}
           >
             <Download className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
-            <span className="hidden sm:inline">Download index.html</span>
-            <span className="sm:hidden">index.html</span>
-          </a>
+            <span className="hidden sm:inline">InfinityFree Files</span>
+            <span className="sm:hidden">Files</span>
+          </button>
         )}
 
         {/* WhatsApp direct icon */}
@@ -212,5 +266,115 @@ export function GalleryNav({
         </button>
       </div>
     </header>
+
+    {/* Preview-only InfinityFree Download Modal */}
+    {showDownloadButton && dlOpen && (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Download InfinityFree files"
+        className="fixed inset-0 z-50 bg-[#0B1325]/85 flex items-center justify-center p-4"
+        onClick={() => setDlOpen(false)}
+      >
+        <div
+          className="w-full max-w-md bg-[#1E2D4F] border border-[#C9A24A] text-[#F6EEDC] p-6 shadow-2xl space-y-4"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="font-mono-gallery text-[10px] uppercase tracking-[0.14em] text-[#D9A441]">
+                InfinityFree Deploy Package
+              </p>
+              <h2 className="font-condensed uppercase font-semibold text-2xl text-[#F6EEDC] mt-0.5">
+                Download Files
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDlOpen(false)}
+              aria-label="Close download modal"
+              className="p-1.5 text-[rgba(246,238,220,0.65)] hover:text-[#F6EEDC] cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Option 1: Fresh 4-file ZIP */}
+          <div className="bg-[#14213D] border border-[rgba(246,238,220,0.2)] p-4 space-y-3">
+            <div className="flex items-start gap-3">
+              <FolderArchive className="w-5 h-5 text-[#D9A441] shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <p className="font-semibold text-sm text-[#F6EEDC]">
+                  gm-mobile-htdocs.zip
+                </p>
+                <p className="text-xs text-[rgba(246,238,220,0.7)] mt-0.5">
+                  747 KB · Only 4 files (index.html, .htaccess, JS &amp; CSS). Open <strong>htdocs/</strong> first before extracting.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={downloadingKey !== null}
+                onClick={() => void triggerBlobDownload('zip', zipPath, 'gm-mobile-htdocs.zip')}
+                className="flex-1 h-10 bg-[#D9A441] hover:bg-[#F6EEDC] text-[#14213D] font-condensed uppercase font-semibold text-sm tracking-[0.06em] inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                <Download className="w-4 h-4" />
+                <span>{downloadingKey === 'zip' ? 'Downloading...' : 'Download ZIP'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopyDownloadUrl('zip', zipPath)}
+                className="h-10 px-3 border border-[rgba(246,238,220,0.3)] hover:border-[#D9A441] text-xs font-mono-gallery uppercase inline-flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                {copiedKey === 'zip' ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedKey === 'zip' ? 'Copied' : 'Link'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Option 2: Single self-contained index.html */}
+          <div className="bg-[#14213D] border border-[rgba(246,238,220,0.2)] p-4 space-y-3">
+            <div className="flex items-start gap-3">
+              <FileCode2 className="w-5 h-5 text-[#F6EEDC] shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <p className="font-semibold text-sm text-[#F6EEDC]">
+                  index.html (Single File)
+                </p>
+                <p className="text-xs text-[rgba(246,238,220,0.7)] mt-0.5">
+                  2.1 MB · Everything inside 1 file. Upload straight into <strong>htdocs/</strong> — no ZIP or extract needed.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={downloadingKey !== null}
+                onClick={() => void triggerBlobDownload('html', htmlPath, 'index.html')}
+                className="flex-1 h-10 bg-[#F6EEDC] hover:bg-[#E9DCC0] text-[#14213D] font-condensed uppercase font-semibold text-sm tracking-[0.06em] inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                <Download className="w-4 h-4" />
+                <span>{downloadingKey === 'html' ? 'Downloading...' : 'Download index.html'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopyDownloadUrl('html', htmlPath)}
+                className="h-10 px-3 border border-[rgba(246,238,220,0.3)] hover:border-[#D9A441] text-xs font-mono-gallery uppercase inline-flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                {copiedKey === 'html' ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedKey === 'html' ? 'Copied' : 'Link'}</span>
+              </button>
+            </div>
+          </div>
+
+          {dlMessage && (
+            <p className="text-xs bg-emerald-950/60 border border-emerald-400/40 text-emerald-100 p-3 leading-relaxed">
+              {dlMessage}
+            </p>
+          )}
+        </div>
+      </div>
+    )}
+    </>
   );
 }

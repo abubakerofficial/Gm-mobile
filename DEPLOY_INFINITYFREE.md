@@ -18,7 +18,7 @@
 
 ## 3. اپنا Gmail دیے بغیر خریدار / کلائنٹ کو Email + Password یا Google رسائی دیں
 اگر آپ یہ ویب سائٹ کسی خریدار یا دکاندار کو سیل کرتے ہیں تو آپ کو اپنا ذاتی Gmail دینے کی بالکل ضرورت نہیں:
-1. [Firebase Console](https://console.firebase.google.com) کھولیں → پروجیکٹ **`gen-lang-client-0635283081`** منتخب کریں۔
+1. [Firebase Console](https://console.firebase.google.com) کھولیں → پروجیکٹ **`gm-mobile-8ac29`** منتخب کریں۔
 2. **Authentication → Sign-in method → Email/Password** کو **Enable** کر کے **Save** کریں۔
 3. **Authentication → Users → Add user** میں جا کر خریدار کا اپنا Gmail اور جو پاسورڈ آپ رکھنا چاہیں وہ لگا کر **Add user** دبائیں۔
 4. خود **`/admin`** کھول کر اپنے مالک اکاؤنٹ سے لاگ ان کریں → **اسٹور سیٹنگز (Settings)** میں نیچے **"Authorize Buyer / Staff Gmail"** میں خریدار کا وہی Gmail لکھ کر **Add Admin** دبائیں۔
@@ -27,8 +27,13 @@
 
 ## 4. ضروری قدم — Firebase Authorized Domains
 **InfinityFree** (`gmmobile.free.je`) اور **Vercel** دونوں پر Google لاگ ان اور ایرر فری سیٹ اپ کے لیے:
-1. [Firebase Console](https://console.firebase.google.com) کھولیں → پروجیکٹ **`gen-lang-client-0635283081`** منتخب کریں۔
+1. [Firebase Console](https://console.firebase.google.com) کھولیں → پروجیکٹ **`gm-mobile-8ac29`** منتخب کریں۔
 2. **Authentication → Settings → Authorized domains** میں جائیں۔
 3. **Add domain** دبا کر دونوں ڈومینز (بغیر `http://` یا `https://` کے) شامل کریں:
    - `gmmobile.free.je` (آپ کی InfinityFree ڈومین)
    - آپ کی Vercel ڈومین (مثلاً `gm-mobile-store.vercel.app`)
+
+## 5. نئے Firebase پراجیکٹ (`gm-mobile-8ac29`) میں Firestore Rules لگائیں
+1. **Firestore Database** میں جا کر `(default)` ڈیٹا بیس Create کریں (**Production mode** میں)۔
+2. **Firestore Database → Rules** کھولیں، اس ریپوزٹری کی `firestore.rules` فائل کا پورا کوڈ وہاں پیسٹ کریں، اور **Publish** دبائیں۔
+

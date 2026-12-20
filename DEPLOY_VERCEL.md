@@ -12,11 +12,11 @@
 - `https://your-app.vercel.app/admin` *(بیک اپ: `https://your-app.vercel.app/#/admin`)*
 
 ## 4. اپنا Gmail دیے بغیر کلائنٹ کو Email + Password یا Google ایڈمن بنائیں
-1. [Firebase Console](https://console.firebase.google.com) → **`gen-lang-client-0635283081`** → **Authentication → Sign-in method → Email/Password** آن کر کے **Save** کریں۔
+1. [Firebase Console](https://console.firebase.google.com) → **`gm-mobile-8ac29`** → **Authentication → Sign-in method → Email/Password** آن کر کے **Save** کریں۔
 2. **Authentication → Users → Add user** میں خریدار کا Gmail اور پاسورڈ شامل کریں۔
 3. اپنے `/admin` لنک سے لاگ ان کریں → **Settings** میں جا کر **"Authorize Buyer / Staff Gmail"** میں خریدار کا وہی Gmail ڈال کر **Add Admin** دبائیں۔
 4. خریدار `/admin` پر اپنے Email + Password سے لاگ ان کر کے پہلی بار **Send Verification Email** سے تصدیق کرے اور ایڈمن پینل استعمال کرے۔
 
 ## 5. Firebase Authorized Domains
-1. [Firebase Console](https://console.firebase.google.com) → **`gen-lang-client-0635283081`** → **Authentication → Settings → Authorized domains**۔
+1. [Firebase Console](https://console.firebase.google.com) → **`gm-mobile-8ac29`** → **Authentication → Settings → Authorized domains**۔
 2. اپنی InfinityFree ڈومین (`gmmobile.free.je`) اور Vercel ڈومین (بغیر `http://` یا `https://` کے) **Add domain** سے شامل کریں۔
