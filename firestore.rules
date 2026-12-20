@@ -92,7 +92,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'shopName', 'shopNameUrdu', 'whatsappNumber', 'phoneDisplay',
           'city', 'address', 'announcement', 'currency',
-          'deliveryFee', 'freeDeliveryThreshold', 'updatedAt'
+          'deliveryFee', 'freeDeliveryThreshold', 'hiddenIds', 'updatedAt'
         ])
         && data.shopName is string && data.shopName.size() >= 2 && data.shopName.size() <= 80
         && isOptionalString(data, 'shopNameUrdu', 80)
@@ -102,6 +102,7 @@ service cloud.firestore {
         && isOptionalString(data, 'city', 60)
         && isOptionalString(data, 'address', 220)
         && isOptionalString(data, 'announcement', 160)
+        && isOptionalString(data, 'hiddenIds', 4000)
         && data.currency in ['PKR', 'USD', 'AED', 'SAR']
         && data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 100000
         && data.freeDeliveryThreshold is number && data.freeDeliveryThreshold >= 0 && data.freeDeliveryThreshold <= 10000000
@@ -200,7 +201,7 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'shopName', 'shopNameUrdu', 'whatsappNumber', 'phoneDisplay',
           'city', 'address', 'announcement', 'currency',
-          'deliveryFee', 'freeDeliveryThreshold', 'updatedAt'
+          'deliveryFee', 'freeDeliveryThreshold', 'hiddenIds', 'updatedAt'
         ]);
       allow delete: if false;
     }

@@ -49,6 +49,7 @@ export interface StoreSettings {
   currency: CurrencyCode;
   deliveryFee: number;
   freeDeliveryThreshold: number;
+  hiddenIds?: string;
 }
 
 export interface CartLine {
@@ -137,4 +138,5 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   currency: 'PKR',
   deliveryFee: 250,
   freeDeliveryThreshold: 10000,
+  hiddenIds: '',
 };

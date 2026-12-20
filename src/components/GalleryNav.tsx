@@ -154,13 +154,13 @@ export function GalleryNav({
           </kbd>
         </button>
 
-        {/* Preview-only InfinityFree ZIP Download Button */}
+        {/* Preview-only Single-File InfinityFree index.html Download Button */}
         {showZipButton && (
           <a
-            href="/gm-mobile-infinityfree.zip"
-            download="gm-mobile-infinityfree.zip"
-            aria-label="Download InfinityFree ZIP"
-            title="Download gm-mobile-infinityfree.zip for InfinityFree htdocs/"
+            href="/gm-mobile-index.html?v=3"
+            download="index.html"
+            aria-label="Download index.html for InfinityFree"
+            title="Download single-file index.html to upload directly inside InfinityFree htdocs/ (no ZIP needed)"
             className="nav-fade flex items-center gap-1.5 rounded-full bg-[#D9A441] hover:bg-[#F6EEDC] text-[#14213D] font-mono-gallery font-medium px-3 transition-colors shrink-0 whitespace-nowrap"
             style={{
               ['--d' as string]: '720ms',
@@ -170,8 +170,8 @@ export function GalleryNav({
             }}
           >
             <Download className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
-            <span className="hidden sm:inline">InfinityFree ZIP</span>
-            <span className="sm:hidden">ZIP</span>
+            <span className="hidden sm:inline">Download index.html</span>
+            <span className="sm:hidden">index.html</span>
           </a>
         )}
 

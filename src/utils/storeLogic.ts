@@ -31,10 +31,35 @@ export function sanitizeWhatsappNumber(raw: string): string {
   return raw.replace(/[^0-9]/g, '').slice(0, 18);
 }
 
+export function parseHiddenIds(hiddenIdsCsv?: string): Set<string> {
+  const out = new Set<string>();
+  if (!hiddenIdsCsv) return out;
+  for (const part of hiddenIdsCsv.split(',')) {
+    const id = part.trim();
+    if (id) out.add(id);
+  }
+  return out;
+}
+
+export function serializeHiddenIds(ids: Iterable<string>): string {
+  const unique = Array.from(new Set(Array.from(ids).map((s) => s.trim()).filter(Boolean)));
+  const out: string[] = [];
+  let len = 0;
+  for (const id of unique) {
+    const nextLen = len + (out.length ? 1 : 0) + id.length;
+    if (nextLen > 4000) break;
+    out.push(id);
+    len = nextLen;
+  }
+  return out.join(',');
+}
+
 export function mergeCatalogWithOverrides(
   bundled: ProductItem[],
-  overrides: ProductItem[]
+  overrides: ProductItem[],
+  hiddenIdsCsv?: string
 ): ProductItem[] {
+  const hiddenSet = parseHiddenIds(hiddenIdsCsv);
   const overrideMap = new Map<string, ProductItem>();
   for (const item of overrides) {
     overrideMap.set(item.id, item);
@@ -42,11 +67,14 @@ export function mergeCatalogWithOverrides(
 
   const merged: ProductItem[] = bundled.map((base) => {
     const ov = overrideMap.get(base.id);
-    if (!ov) return base;
+    if (!ov) {
+      return hiddenSet.has(base.id) ? { ...base, hidden: true } : base;
+    }
     overrideMap.delete(base.id);
     return {
       ...base,
       ...ov,
+      hidden: ov.hidden || hiddenSet.has(base.id),
       isBundled: true,
       hasOverride: true,
     };

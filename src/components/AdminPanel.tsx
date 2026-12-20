@@ -57,8 +57,10 @@ import {
   buildWhatsappUrl,
   formatMoney,
   mergeCatalogWithOverrides,
+  parseHiddenIds,
   sanitizeDocId,
   sanitizeWhatsappNumber,
+  serializeHiddenIds,
 } from '../utils/storeLogic';
 import {
   getUserEmailInfo,
@@ -247,8 +249,8 @@ export function AdminPanel({
   };
 
   const allProducts = useMemo(
-    () => mergeCatalogWithOverrides(BUNDLED_CATALOG, overrides),
-    [overrides]
+    () => mergeCatalogWithOverrides(BUNDLED_CATALOG, overrides, settings.hiddenIds),
+    [overrides, settings.hiddenIds]
   );
 
   const remoteIdSet = useMemo(
@@ -404,6 +406,70 @@ export function AdminPanel({
     }
   };
 
+  const syncHiddenId = async (id: string, shouldHide: boolean) => {
+    const nextHidden = parseHiddenIds(settings.hiddenIds);
+    const had = nextHidden.has(id);
+    if (shouldHide === had) return;
+    if (shouldHide) nextHidden.add(id);
+    else nextHidden.delete(id);
+    const nextSettings: StoreSettings = {
+      ...settings,
+      hiddenIds: serializeHiddenIds(nextHidden),
+    };
+    await saveStoreSettings(nextSettings);
+    onSettingsUpdated(nextSettings);
+  };
+
+  const handleQuickToggle = async (
+    item: ProductItem,
+    patch: { inStock?: boolean; hidden?: boolean }
+  ) => {
+    setNotice(null);
+    const nextInStock = patch.inStock ?? item.inStock;
+    const nextHidden = patch.hidden ?? item.hidden;
+    try {
+      const isRemote = remoteIdSet.has(item.id);
+      await saveProductOverride(
+        {
+          id: item.id,
+          title: item.title,
+          category: item.category,
+          brand: item.brand,
+          panelType: item.panelType,
+          supplierList: item.supplierList,
+          price: Number(item.price) || 0,
+          wholesalePrice: Number(item.wholesalePrice) || 0,
+          inStock: nextInStock,
+          hidden: nextHidden,
+          imageUrl: item.imageUrl,
+          description: item.description,
+          sku: item.sku,
+        },
+        isRemote
+      );
+      if (patch.hidden !== undefined) {
+        await syncHiddenId(item.id, nextHidden);
+      }
+      setNotice({
+        type: 'ok',
+        text:
+          patch.hidden !== undefined
+            ? nextHidden
+              ? `Hidden "${item.title}" from the live store.`
+              : `Restored "${item.title}" on the live store.`
+            : `"${item.title}" marked ${nextInStock ? 'In stock' : 'Out of stock'}.`,
+      });
+      await loadAdminData();
+    } catch (error) {
+      setNotice({
+        type: 'err',
+        text: isQuotaError(error)
+          ? 'Firestore daily write quota exceeded.'
+          : 'Could not update product right now.',
+      });
+    }
+  };
+
   const handleSaveProduct = async (e: FormEvent) => {
     e.preventDefault();
     if (!editingProduct) return;
@@ -439,9 +505,13 @@ export function AdminPanel({
         isRemote
       );
 
+      if (!isNewProduct) {
+        await syncHiddenId(id, editingProduct.hidden);
+      }
+
       setEditingProduct(null);
       setIsNewProduct(false);
-      setNotice({ type: 'ok', text: isUr ? 'آئٹم محفوظ ہو گیا۔' : 'Product saved successfully.' });
+      setNotice({ type: 'ok', text: isUr ? 'آئٹم محفوظ ہو گیا۔' : 'Product saved & synced live to Firebase.' });
       await loadAdminData();
     } catch (error) {
       setNotice({
@@ -459,8 +529,9 @@ export function AdminPanel({
     setNotice(null);
     try {
       await deleteProductOverride(id);
+      await syncHiddenId(id, false);
       setConfirmDeleteId(null);
-      setNotice({ type: 'ok', text: isUr ? 'آئٹم ہٹا دیا گیا۔' : 'Removed from database.' });
+      setNotice({ type: 'ok', text: isUr ? 'آئٹم ہٹا دیا گیا۔' : 'Removed from Firebase live store.' });
       await loadAdminData();
     } catch {
       setNotice({ type: 'err', text: 'Could not delete item.' });
@@ -895,7 +966,36 @@ export function AdminPanel({
               >
                 {isUr ? 'واٹس ایپ سیٹنگ' : 'Update WhatsApp'}
               </button>
+              <button
+                type="button"
+                onClick={() => void loadAdminData()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
+              >
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                <span>Refresh Sync</span>
+              </button>
             </div>
+          </div>
+
+          <div className="bg-[#14213D] text-[#F6EEDC] rounded-xl border border-[#C9A24A]/60 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="font-mono-gallery text-[11px] uppercase tracking-[0.12em] text-[#D9A441]">
+                Connected to Firebase · Live Sync Active
+              </p>
+              <p className="text-sm text-[rgba(246,238,220,0.85)]">
+                Any product added, edited, hidden, or priced here updates automatically on both Vercel and InfinityFree.
+                {' '}
+                <strong className="text-white tabular-nums">{overrides.length}</strong> saved item{overrides.length === 1 ? '' : 's'} in cloud.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleCopyAdminLink()}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#D9A441] text-[#14213D] px-4 py-2 text-xs font-bold uppercase tracking-[0.06em] hover:bg-[#F6EEDC] cursor-pointer shrink-0"
+            >
+              {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedLink ? 'Copied Link' : 'Copy Dashboard URL'}</span>
+            </button>
           </div>
         </div>
       )}
@@ -995,15 +1095,29 @@ export function AdminPanel({
                             : 'Quote'}
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap text-xs font-medium">
-                          <span
-                            className={
-                              item.inStock ? 'text-emerald-700' : 'text-rose-700'
-                            }
+                          <button
+                            type="button"
+                            onClick={() => void handleQuickToggle(item, { inStock: !item.inStock })}
+                            title="Click to toggle stock status"
+                            className={`px-2 py-1 rounded border cursor-pointer transition-colors ${
+                              item.inStock
+                                ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
+                                : 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100'
+                            }`}
                           >
                             {item.inStock ? 'In stock' : 'Out'}
-                          </span>
+                          </button>
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap space-x-2">
+                          <button
+                            type="button"
+                            onClick={() => void handleQuickToggle(item, { hidden: !item.hidden })}
+                            title={item.hidden ? 'Show on live store' : 'Hide from live store'}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-amber-700 cursor-pointer"
+                          >
+                            {item.hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                            <span>{item.hidden ? 'Show' : 'Hide'}</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => {

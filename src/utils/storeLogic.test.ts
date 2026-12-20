@@ -66,6 +66,11 @@ test('mergeCatalogWithOverrides replaces matching id and prepends custom items',
   assert.equal(merged.length, 4);
   assert.equal(merged[0].id, 'custom-1');
   assert.equal(merged.find((p) => p.id === 'p1')?.price, 18500);
+
+  const mergedHidden = mergeCatalogWithOverrides(sampleProducts, [], 'p2,p3');
+  assert.equal(mergedHidden.find((p) => p.id === 'p1')?.hidden, false);
+  assert.equal(mergedHidden.find((p) => p.id === 'p2')?.hidden, true);
+  assert.equal(mergedHidden.find((p) => p.id === 'p3')?.hidden, true);
 });
 
 test('filterProducts matches multi-token search and category filters', () => {

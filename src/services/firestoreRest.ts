@@ -59,6 +59,7 @@ async function fetchJsonWithTimeout(
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
       body: JSON.stringify(body),
       signal: controller.signal,
     });

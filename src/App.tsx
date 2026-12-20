@@ -150,8 +150,8 @@ export default function App() {
   }, [cart]);
 
   const products = useMemo(
-    () => mergeCatalogWithOverrides(BUNDLED_CATALOG, remoteOverrides),
-    [remoteOverrides]
+    () => mergeCatalogWithOverrides(BUNDLED_CATALOG, remoteOverrides, settings.hiddenIds),
+    [remoteOverrides, settings.hiddenIds]
   );
 
   // Curated 9 exhibits displayed inside the 3D curved gallery corridor

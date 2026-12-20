@@ -139,6 +139,7 @@ export async function loadStoreSettings(): Promise<StoreSettings> {
         typeof d.freeDeliveryThreshold === 'number' && d.freeDeliveryThreshold >= 0
           ? d.freeDeliveryThreshold
           : DEFAULT_SETTINGS.freeDeliveryThreshold,
+      hiddenIds: typeof d.hiddenIds === 'string' ? d.hiddenIds : '',
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -161,6 +162,7 @@ export async function saveStoreSettings(settings: StoreSettings): Promise<void> 
       0,
       Math.min(10000000, Math.round(settings.freeDeliveryThreshold))
     ),
+    hiddenIds: (settings.hiddenIds || '').trim().slice(0, 4000),
     updatedAt: serverTimestamp(),
   };
 
