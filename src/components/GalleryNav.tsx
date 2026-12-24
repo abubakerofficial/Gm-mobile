@@ -308,7 +308,7 @@ export function GalleryNav({
                   gm-mobile-htdocs.zip
                 </p>
                 <p className="text-xs text-[rgba(246,238,220,0.7)] mt-0.5">
-                  747 KB · Only 4 files (index.html, .htaccess, JS &amp; CSS). Open <strong>htdocs/</strong> first before extracting.
+                  574 KB · Only 5 files (index.html, .htaccess, store-data.json, JS &amp; CSS). Open <strong>htdocs/</strong> first before extracting.
                 </p>
               </div>
             </div>
@@ -342,7 +342,7 @@ export function GalleryNav({
                   index.html (Single File)
                 </p>
                 <p className="text-xs text-[rgba(246,238,220,0.7)] mt-0.5">
-                  2.1 MB · Everything inside 1 file. Upload straight into <strong>htdocs/</strong> — no ZIP or extract needed.
+                  1.5 MB · Everything inside 1 file. Upload straight into <strong>htdocs/</strong> — no ZIP or extract needed.
                 </p>
               </div>
             </div>

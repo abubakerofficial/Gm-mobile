@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
-import { auth } from './firebase';
 import { BUNDLED_CATALOG, FEATURED_GALLERY_IDS } from './data/panelCatalog';
 import {
   CartLine,
@@ -11,7 +9,6 @@ import {
   StoreSettings,
 } from './types';
 import {
-  checkUserIsAdmin,
   loadPublicProductOverrides,
   loadStoreSettings,
 } from './services/storeService';
@@ -84,36 +81,6 @@ export default function App() {
   const [selectedRect, setSelectedRect] = useState<GalleryRect | null>(null);
   const [lastOpenedProductId, setLastOpenedProductId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-
-  const [authReady, setAuthReady] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      void checkUserIsAdmin(currentUser).then((adminOk) => {
-        setIsAdmin(adminOk);
-        setAuthReady(true);
-      });
-    });
-    return unsubscribe;
-  }, []);
-
-  const handleRefreshAdmin = useCallback(async (): Promise<boolean> => {
-    const current = auth.currentUser;
-    if (!current) {
-      setUser(null);
-      setIsAdmin(false);
-      return false;
-    }
-    await current.reload();
-    await current.getIdToken(true);
-    setUser(current);
-    const adminOk = await checkUserIsAdmin(current);
-    setIsAdmin(adminOk);
-    return adminOk;
-  }, []);
 
   useEffect(() => {
     void Promise.all([loadStoreSettings(), loadPublicProductOverrides()]).then(
@@ -362,15 +329,11 @@ export default function App() {
         {mode === 'admin' && (
           <div className="fixed inset-0 z-14 bg-[#15203A] gallery-scroll pt-[64px]">
             <AdminPanel
-              user={user}
-              isAdmin={isAdmin}
-              authReady={authReady}
               settings={settings}
               lang={lang}
               onBackToStore={handleGoGallery}
               onSettingsUpdated={setSettings}
               onCatalogUpdated={setRemoteOverrides}
-              onRefreshAdmin={handleRefreshAdmin}
             />
           </div>
         )}

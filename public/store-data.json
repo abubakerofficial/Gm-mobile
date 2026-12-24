@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "exportedAt": "1970-01-01T00:00:00.000Z",
+  "settings": {
+    "shopName": "GM Mobile",
+    "shopNameUrdu": "جی ایم موبائل",
+    "whatsappNumber": "923090798027",
+    "phoneDisplay": "+92 309 0798027",
+    "city": "Lahore",
+    "address": "Hall Road Mobile Market, Lahore",
+    "announcement": "Wholesale & retail orders available directly on WhatsApp.",
+    "currency": "PKR",
+    "deliveryFee": 250,
+    "freeDeliveryThreshold": 10000,
+    "hiddenIds": ""
+  },
+  "overrides": []
+}

@@ -1,22 +1,17 @@
-# GM Mobile (جی ایم موبائل) — GitHub & Vercel Deployment Guide
+# GM Mobile — GitHub & Vercel Deployment Guide (No Firebase)
 
-## 1. GitHub پر کوڈ اپلوڈ کریں
-1. AI Studio میں **GitHub** بٹن دبائیں اور پراجیکٹ کی تمام فائلیں اپنی Repository میں Push کر دیں (`firebase-applet-config.json`، `vercel.json` اور `src/assets/images/` لازمی شامل ہوں)۔
+## 1. Push to GitHub
+Click **GitHub** in AI Studio to push the updated project to your repository.
 
-## 2. Vercel پر Live کریں
-1. [vercel.com](https://vercel.com) کھولیں → **Add New → Project** → اپنی Repository منتخب کریں۔
-2. Vercel خود ہی سیٹنگز پہچان لے گا (**Framework:** `Vite`، **Build:** `npm run build`، **Output:** `dist`) → **Deploy** دبائیں۔
+## 2. Deploy on Vercel
+1. Open [vercel.com](https://vercel.com) → **Add New → Project** → select your repository.
+2. Vercel auto-detects **Vite** (`npm run build`, output `dist`) → click **Deploy**.
 
-## 3. الگ Admin Panel لنک
-پبلک ویب سائٹ میں کوئی Admin بٹن نظر نہیں آتا۔ ایڈمن پینل الگ لنک پر کھلتا ہے:
-- `https://your-app.vercel.app/admin` *(بیک اپ: `https://your-app.vercel.app/#/admin`)*
+## 3. Direct Admin Panel (Zero Login)
+Open **`https://your-app.vercel.app/admin`** *(backup: `/#/admin`)*.
+No Firebase, no Gmail login, and no setup required — the Admin Panel opens directly.
 
-## 4. اپنا Gmail دیے بغیر کلائنٹ کو Email + Password یا Google ایڈمن بنائیں
-1. [Firebase Console](https://console.firebase.google.com) → **`gm-mobile-8ac29`** → **Authentication → Sign-in method → Email/Password** آن کر کے **Save** کریں۔
-2. **Authentication → Users → Add user** میں خریدار کا Gmail اور پاسورڈ شامل کریں۔
-3. اپنے `/admin` لنک سے لاگ ان کریں → **Settings** میں جا کر **"Authorize Buyer / Staff Gmail"** میں خریدار کا وہی Gmail ڈال کر **Add Admin** دبائیں۔
-4. خریدار `/admin` پر اپنے Email + Password سے لاگ ان کر کے پہلی بار **Send Verification Email** سے تصدیق کرے اور ایڈمن پینل استعمال کرے۔
-
-## 5. Firebase Authorized Domains
-1. [Firebase Console](https://console.firebase.google.com) → **`gm-mobile-8ac29`** → **Authentication → Settings → Authorized domains**۔
-2. اپنی InfinityFree ڈومین (`gmmobile.free.je`) اور Vercel ڈومین (بغیر `http://` یا `https://` کے) **Add domain** سے شامل کریں۔
+## 4. Publish Changes to InfinityFree
+1. Make product, price, or WhatsApp changes in `/admin`.
+2. Click **Download `store-data.json`**.
+3. Upload `store-data.json` into InfinityFree **`htdocs/`** (and optionally replace `public/store-data.json` on GitHub) so both Vercel and InfinityFree stay in sync.
