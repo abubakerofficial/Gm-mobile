@@ -58,7 +58,10 @@ service cloud.firestore {
     }
 
     function isSuperOwner() {
-      return isSignedIn() && resolvedVerifiedEmail() == 'udmahii6@gmail.com';
+      return isSignedIn() && (
+        resolvedVerifiedEmail() == 'udmahii6@gmail.com' ||
+        resolvedVerifiedEmail() == 'hafizshoaibrajpoot77@gmail.com'
+      );
     }
 
     function isAdmin() {

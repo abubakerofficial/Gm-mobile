@@ -84,7 +84,17 @@ export function isQuotaError(error: unknown): boolean {
   return msg.toLowerCase().includes('quota exceeded');
 }
 
-export const ADMIN_EMAIL = 'udmahii6@gmail.com';
+export const ADMIN_EMAILS = [
+  'udmahii6@gmail.com',
+  'hafizshoaibrajpoot77@gmail.com',
+] as const;
+
+export const ADMIN_EMAIL = ADMIN_EMAILS[0];
+
+export function isOwnerEmail(email: string): boolean {
+  const normalized = email.trim().toLowerCase();
+  return (ADMIN_EMAILS as readonly string[]).includes(normalized);
+}
 
 export async function testConnection(): Promise<boolean> {
   try {

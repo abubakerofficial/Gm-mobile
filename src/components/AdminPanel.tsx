@@ -27,7 +27,7 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { ADMIN_EMAIL, auth, googleProvider, isQuotaError } from '../firebase';
+import { isOwnerEmail, auth, googleProvider, isQuotaError } from '../firebase';
 import {
   AdminEmailRecord,
   CATEGORY_OPTIONS,
@@ -137,7 +137,7 @@ export function AdminPanel({
 
   const userEmailInfo = useMemo(() => getUserEmailInfo(user), [user]);
   const isSuperOwner = Boolean(
-    userEmailInfo.email === normalizeAdminEmail(ADMIN_EMAIL) && userEmailInfo.isVerified
+    userEmailInfo.email && userEmailInfo.isVerified && isOwnerEmail(userEmailInfo.email)
   );
   const [adminEmails, setAdminEmails] = useState<AdminEmailRecord[]>([]);
   const [newAdminEmail, setNewAdminEmail] = useState('');

@@ -13,7 +13,7 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import {
-  ADMIN_EMAIL,
+  isOwnerEmail,
   db,
   handleFirestoreError,
   OperationType,
@@ -48,7 +48,7 @@ import type { User } from 'firebase/auth';
 export async function checkUserIsAdmin(user: User | null): Promise<boolean> {
   if (!user) return false;
   const emailInfo = getUserEmailInfo(user);
-  if (emailInfo.email === normalizeAdminEmail(ADMIN_EMAIL) && emailInfo.isVerified) {
+  if (emailInfo.email && emailInfo.isVerified && isOwnerEmail(emailInfo.email)) {
     return true;
   }
   try {
