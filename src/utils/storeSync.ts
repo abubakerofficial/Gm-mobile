@@ -103,7 +103,7 @@ export function sanitizeProductOverride(raw: unknown): ProductItem | null {
         : undefined,
     inStock: typeof d.inStock === 'boolean' ? d.inStock : true,
     hidden: typeof d.hidden === 'boolean' ? d.hidden : false,
-    imageUrl: typeof d.imageUrl === 'string' ? d.imageUrl.trim().slice(0, 120000) : undefined,
+    imageUrl: typeof d.imageUrl === 'string' ? d.imageUrl.trim().slice(0, 220000) : undefined,
     description:
       typeof d.description === 'string' ? d.description.trim().slice(0, 500) : undefined,
     sku: typeof d.sku === 'string' ? d.sku.trim().slice(0, 48) : undefined,

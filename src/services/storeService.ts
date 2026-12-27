@@ -160,7 +160,7 @@ export async function saveProductOverride(
     ),
     inStock: Boolean(product.inStock),
     hidden: Boolean(product.hidden),
-    imageUrl: (product.imageUrl || '').trim().slice(0, 120000),
+    imageUrl: (product.imageUrl || '').trim().slice(0, 220000),
     description: (product.description || '').trim().slice(0, 500),
     sku: (product.sku || '').trim().slice(0, 48),
     hasOverride: true,

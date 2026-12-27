@@ -5,6 +5,7 @@ import {
   sanitizeSettings,
   shouldUseRemoteSnapshot,
 } from './storeSync';
+import { computeScaledDimensions } from './imageUpload';
 
 test('sanitizeSettings falls back to defaults for invalid or missing fields', () => {
   const s = sanitizeSettings({
@@ -52,4 +53,10 @@ test('shouldUseRemoteSnapshot prefers newer remote snapshot over older or missin
     shouldUseRemoteSnapshot('2026-12-24T11:00:00.000Z', '2026-12-24T10:00:00.000Z'),
     false
   );
+});
+
+test('computeScaledDimensions preserves aspect ratio and caps longest side', () => {
+  assert.deepEqual(computeScaledDimensions(1440, 1080, 720), { width: 720, height: 540 });
+  assert.deepEqual(computeScaledDimensions(500, 300, 720), { width: 500, height: 300 });
+  assert.deepEqual(computeScaledDimensions(1000, 2000, 720), { width: 360, height: 720 });
 });

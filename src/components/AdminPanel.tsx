@@ -7,6 +7,7 @@ import {
   Edit3,
   Eye,
   EyeOff,
+  ImagePlus,
   MessageCircle,
   Package,
   Plus,
@@ -54,6 +55,8 @@ import {
   sanitizeWhatsappNumber,
   serializeHiddenIds,
 } from '../utils/storeLogic';
+import { compressImageFile } from '../utils/imageUpload';
+import { ProductImage } from './ProductImage';
 
 interface AdminPanelProps {
   settings: StoreSettings;
@@ -86,6 +89,7 @@ export function AdminPanel({
 }: AdminPanelProps) {
   const isUr = lang === 'ur';
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const productImageInputRef = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState<AdminTab>('overview');
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [loading, setLoading] = useState(false);
@@ -100,11 +104,43 @@ export function AdminPanel({
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
   const [isNewProduct, setIsNewProduct] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [imageStatus, setImageStatus] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const [settingsDraft, setSettingsDraft] = useState<StoreSettings>(settings);
   const [savingSettings, setSavingSettings] = useState(false);
   const [savingProduct, setSavingProduct] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+
+  const closeProductEditor = () => {
+    setEditingProduct(null);
+    setImageStatus(null);
+  };
+
+  const handleProductImageUpload = async (file: File) => {
+    setUploadingImage(true);
+    setImageStatus(null);
+    try {
+      const result = await compressImageFile(file);
+      setEditingProduct((prev) =>
+        prev ? { ...prev, imageUrl: result.dataUrl } : null
+      );
+      setImageStatus({
+        type: 'ok',
+        text: `Picture ready (${result.sizeKb} KB · ${result.width}×${result.height}). Tap Save Product to apply.`,
+      });
+    } catch (error) {
+      setImageStatus({
+        type: 'err',
+        text:
+          error instanceof Error
+            ? error.message
+            : 'Could not process this picture. Try a JPG or PNG image.',
+      });
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   const adminUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/admin` : '/admin';
@@ -733,13 +769,34 @@ export function AdminPanel({
                     return (
                       <tr key={item.id} className="hover:bg-slate-50">
                         <td className="py-3 px-4">
-                          <div className="font-medium text-slate-900">
-                            {item.title}
-                          </div>
-                          <div className="text-xs text-slate-500">
-                            {item.panelType || 'Standard'}
-                            {item.hidden ? ' · Hidden' : ''}
-                            {isRemote ? ' · Saved in DB' : ''}
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsNewProduct(false);
+                                setImageStatus(null);
+                                setEditingProduct({ ...item });
+                              }}
+                              title="Change picture or edit product"
+                              className="w-10 h-10 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shrink-0 cursor-pointer hover:border-amber-500 transition-colors"
+                            >
+                              <ProductImage
+                                src={item.imageUrl}
+                                alt={item.title}
+                                category={item.category}
+                                className="w-full h-full object-cover"
+                              />
+                            </button>
+                            <div className="min-w-0">
+                              <div className="font-medium text-slate-900">
+                                {item.title}
+                              </div>
+                              <div className="text-xs text-slate-500">
+                                {item.panelType || 'Standard'}
+                                {item.hidden ? ' · Hidden' : ''}
+                                {isRemote ? ' · Edited' : ''}
+                              </div>
+                            </div>
                           </div>
                         </td>
                         <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
@@ -781,6 +838,7 @@ export function AdminPanel({
                             type="button"
                             onClick={() => {
                               setIsNewProduct(false);
+                              setImageStatus(null);
                               setEditingProduct({ ...item });
                             }}
                             className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-emerald-700 cursor-pointer"
@@ -1223,7 +1281,7 @@ export function AdminPanel({
       {editingProduct && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
-          onClick={() => setEditingProduct(null)}
+          onClick={closeProductEditor}
           role="dialog"
           aria-modal="true"
           aria-label={isNewProduct ? 'Add product' : 'Edit product'}
@@ -1239,7 +1297,7 @@ export function AdminPanel({
               </h2>
               <button
                 type="button"
-                onClick={() => setEditingProduct(null)}
+                onClick={closeProductEditor}
                 className="p-1.5 text-slate-500 hover:bg-slate-100 rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -1355,36 +1413,125 @@ export function AdminPanel({
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                Image URL or Choose Studio Preset
-              </label>
-              <input
-                type="text"
-                value={editingProduct.imageUrl || ''}
-                onChange={(e) =>
-                  setEditingProduct((p) =>
-                    p ? { ...p, imageUrl: e.target.value } : null
-                  )
-                }
-                placeholder="https://... or /src/assets/images/..."
-                className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm"
-              />
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {IMAGE_PRESETS.map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() =>
-                      setEditingProduct((p) =>
-                        p ? { ...p, imageUrl: preset.url } : null
-                      )
-                    }
-                    className="text-xs px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 cursor-pointer"
-                  >
-                    {preset.label}
-                  </button>
-                ))}
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="flex items-start gap-4">
+                <div className="w-20 h-20 rounded-xl overflow-hidden border border-slate-300 bg-white shrink-0">
+                  <ProductImage
+                    src={editingProduct.imageUrl}
+                    alt={editingProduct.title || 'Product preview'}
+                    category={editingProduct.category}
+                    className="w-full h-full object-cover"
+                    eager
+                  />
+                </div>
+                <div className="flex-1 min-w-0 space-y-2">
+                  <label className="block text-xs font-semibold text-slate-800">
+                    Product Picture
+                  </label>
+                  <input
+                    ref={productImageInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        void handleProductImageUpload(file);
+                        e.target.value = '';
+                      }
+                    }}
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={uploadingImage}
+                      onClick={() => productImageInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#14213D] hover:bg-[#1E2D4F] text-[#F6EEDC] px-3.5 py-2 text-xs font-semibold cursor-pointer disabled:opacity-60"
+                    >
+                      <ImagePlus className="w-4 h-4 text-[#D9A441]" />
+                      <span>{uploadingImage ? 'Compressing...' : 'Upload Picture'}</span>
+                    </button>
+                    {editingProduct.imageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setImageStatus(null);
+                          setEditingProduct((p) => (p ? { ...p, imageUrl: '' } : null));
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Remove</span>
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Choose a photo from your phone gallery, camera, or computer — auto-resized for fast loading.
+                  </p>
+                </div>
+              </div>
+
+              {imageStatus && (
+                <p
+                  className={`text-xs px-3 py-2 rounded-lg border ${
+                    imageStatus.type === 'ok'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : 'bg-rose-50 border-rose-200 text-rose-800'
+                  }`}
+                >
+                  {imageStatus.text}
+                </p>
+              )}
+
+              <div>
+                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                  Or paste image link (optional)
+                </label>
+                <input
+                  type="text"
+                  value={
+                    editingProduct.imageUrl?.startsWith('data:image/')
+                      ? ''
+                      : editingProduct.imageUrl || ''
+                  }
+                  onChange={(e) => {
+                    setImageStatus(null);
+                    setEditingProduct((p) =>
+                      p ? { ...p, imageUrl: e.target.value } : null
+                    );
+                  }}
+                  placeholder={
+                    editingProduct.imageUrl?.startsWith('data:image/')
+                      ? 'Custom photo uploaded — paste URL here to replace it'
+                      : 'https://...'
+                  }
+                  className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs"
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {IMAGE_PRESETS.map((preset) => {
+                  const selected = editingProduct.imageUrl === preset.url;
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => {
+                        setImageStatus(null);
+                        setEditingProduct((p) =>
+                          p ? { ...p, imageUrl: preset.url } : null
+                        );
+                      }}
+                      className={`text-[11px] px-2.5 py-1 rounded-md border cursor-pointer transition-colors ${
+                        selected
+                          ? 'border-amber-600 bg-amber-50 text-amber-900 font-semibold'
+                          : 'border-slate-200 bg-white hover:bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
